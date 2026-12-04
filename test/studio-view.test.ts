@@ -31,6 +31,8 @@ describe("Luw Studio view", () => {
     expect(result.structuredContent).toEqual({ project_id: 42, name: "Lake house", cover: "https://i.luvicdn.com/c.jpg", studio_url: "https://studio.luw.ai/?project=42" });
     expect(textOf(result)).toContain('"Lake house" is in the Luw Studio view above');
     expect(textOf(result)).toContain("Don't open the project again");
+    // ChatGPT drops the app's tools on a follow-up that doesn't name it: the model asks for @Luw.ai Studio.
+    expect(textOf(result)).toContain("starting with @Luw.ai Studio");
     // The view reads the result's age from here, to open resting when the conversation is read back.
     expect(Math.abs(Date.now() - Number(result._meta?.["luw/shownAt"]))).toBeLessThan(60_000);
   });

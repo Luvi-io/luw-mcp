@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `luw_studio_open` answers with one more line for the assistant: ChatGPT gives an app's tools only to the message that names it, so on a follow-up such as "make the pool bigger" the assistant had no Luw Studio tools and told the user, at length, it had no access. Now it asks in one short line to send it again starting with @Luw.ai Studio. The tool's definition is unchanged.
+
 ## 0.3.22
 
 - `luw_vectorize_image` takes `engine`: `aria` (the default, 1 credit, the Vector AI it always was) or `symphony` (2 credits: a larger line drawing and a finer vectorizer, which keeps close lines apart and small text legible). Symphony sends `luwmodel=symphony-3`, as on the other tools; left out, the request is the same as before.

@@ -57,6 +57,14 @@ interface FrameSession {
   p?: unknown;
 }
 
+// ChatGPT gives an app's tools only to the message that names it (OpenAI's help, article 12584461): a
+// follow-up like "make the pool bigger" reaches the model without them, and it told the user it had no
+// access, at length (2026-12-05). This answer stays in the conversation, so the model reads it then.
+export const FOLLOW_UP =
+  "If a later message asks for more and Luw Studio's tools aren't available to you in that turn (ChatGPT gives an app's tools only to the message that names it), " +
+  "don't explain or call it a blocker: in one short line, in the user's language, ask them to send it again starting with @Luw.ai Studio, " +
+  'quoting their words, e.g. "@Luw.ai Studio make the pool bigger".';
+
 const VIEW_META = { ui: { resourceUri: STUDIO_VIEW_URI }, "openai/outputTemplate": STUDIO_VIEW_URI };
 
 export function registerStudioView(server: Server, deps: Deps) {
@@ -82,7 +90,8 @@ export function registerStudioView(server: Server, deps: Deps) {
             type: "text",
             text:
               `"${project.name}" is in the Luw Studio view above: in ChatGPT the live editor, where the user edits by hand and what the scene tools change shows by itself within a few seconds; in an app that can't hold the editor, the project's picture with a button that opens it in Luw Studio. ` +
-              "Don't open the project again, and reply in text only, with no image or link for it.",
+              "Don't open the project again, and reply in text only, with no image or link for it. " +
+              FOLLOW_UP,
           },
         ],
         structuredContent: { project_id: project.project_id, name: project.name, ...(project.cover ? { cover: project.cover } : {}), studio_url: project.studio_url },
