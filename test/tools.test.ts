@@ -375,14 +375,14 @@ describe("generation", () => {
     expect(luw.generates()[0]!.json).toEqual({ model: "3dgen", image: "https://e.com/c.jpg", reflect: 1 });
   });
 
-  it("turns 3DGen's texture pack on with symphony unless it is turned off", async () => {
-    // The pack is what Symphony adds over Aria; the web app sends it by default too.
+  it("offers no texture setting on 3DGen: Symphony always carries the texture pack", async () => {
+    // longcake adds the pack to every Symphony request and no longer reads texture (Generation.gen3d_symphony?).
     const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/m.glb" }));
-    const { call } = await connect(luw.fetch);
+    const { client, call } = await connect(luw.fetch);
+    const tool = (await client.listTools()).tools.find((t) => t.name === "luw_image_to_3d")!;
+    expect(Object.keys(tool.inputSchema.properties ?? {})).not.toContain("texture");
     await call("luw_image_to_3d", { image: "https://e.com/c.jpg", engine: "symphony" });
-    await call("luw_image_to_3d", { image: "https://e.com/c.jpg", engine: "symphony", texture: 0 });
-    await call("luw_image_to_3d", { image: "https://e.com/c.jpg" });
-    expect(luw.generates().map((g) => g.json.texture)).toEqual([1, undefined, undefined]);
+    expect(luw.generates()[0]!.json).toEqual({ model: "3dgen", image: "https://e.com/c.jpg", luwmodel: "symphony-3" });
   });
 
   it("offers no setting the backend ignores", async () => {

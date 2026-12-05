@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `luw_image_to_3d` has no `texture` setting: Luw.ai now adds the high-detail texture pack to every Symphony request (8 credits) and none to Aria (3), on any account. Symphony with the pack turned off used to cost 8 credits for Aria's model. A `texture` an older client still sends is ignored.
+
 - `luw_studio_open` answers with one more line for the assistant: ChatGPT gives an app's tools only to the message that names it, so on a follow-up such as "make the pool bigger" the assistant had no Luw Studio tools and told the user, at length, it had no access. Now it asks in one short line to send it again starting with @Luw.ai Studio. The tool's definition is unchanged.
 
 ## 0.3.22

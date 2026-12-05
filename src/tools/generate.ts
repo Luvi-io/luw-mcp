@@ -664,15 +664,15 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       title: "Image to 3D model (3DGen AI)",
       description:
         "Luw.ai 3DGen AI: generate a textured 3D model (GLB) from a photo of an object — furniture, decor, products. Add up to 3 photos from other angles for better accuracy. " +
-        "For text-to-3D, first make an image with luw_generate_image. Costs 3 credits (aria, the default) or 8 (symphony, which adds a high-detail texture pack on paid accounts).",
+        "For text-to-3D, first make an image with luw_generate_image. Costs 3 credits (aria, the default) or 8 (symphony, which adds a high-detail texture pack).",
       inputSchema: {
         image: imageInput("Photo of the object"),
         extra_angles: z.array(imageInput("Another angle of the same object")).max(3).optional(),
-        // Aria here: Symphony costs 8 credits instead of 3, and on a free account it makes the same model as Aria
-        // (the texture pack is for paid accounts only; longcake Generation, the 3dgen branch).
+        // Aria here: Symphony costs 8 credits instead of 3. Its one difference is the texture pack, which longcake adds
+        // to every Symphony request (Generation.gen3d_symphony?, 2026-12-05); texture is no longer read.
         engine: engineField(
           "aria",
-          "Luw.ai model: aria (the default, 3 credits) or symphony (8 credits; adds the high-detail texture pack on paid accounts). " +
+          "Luw.ai model: aria (the default, 3 credits) or symphony (8 credits; adds the high-detail texture pack). " +
             "Use symphony only when the user chose it in this conversation; otherwise ask them first, with both prices.",
         ),
         reflections: z.boolean().optional().describe("Reflective (PBR) materials. Paid accounts only."),
@@ -682,12 +682,6 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .min(0)
           .optional()
           .describe("1 = lighter mesh (150K triangles instead of 500K). Free accounts always get the lighter mesh."),
-        texture: z
-          .number()
-          .int()
-          .min(0)
-          .optional()
-          .describe("High-detail texture pack: 1 = on (the default with symphony), 0 = off. Symphony engine and paid accounts only."),
       },
       annotations: { title: "Image to 3D", ...GENERATE },
     },
@@ -703,8 +697,6 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         ...common({ engine: a.engine }),
         reflect: a.reflections ? 1 : undefined,
         simplify: a.simplify || undefined,
-        // The texture pack is what Symphony adds, so it's on there unless turned off (the web app's default too).
-        texture: (a.texture ?? (a.engine === "symphony" ? 1 : 0)) || undefined,
       });
     }),
   );
