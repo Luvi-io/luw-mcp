@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.24
+
+- `search_assets` finds Luw Studio's own pieces first (Luw Studio's change of 2026-12-09, in the vendored core package; mcp and nodes are the same builds as 0.3.23's). Among items a query names alike, Luw's textured pieces come before the editor's plain starter pieces ("books" leads with the Classic Book Set, not four flat boxes; "shelf" with Wall Shelves, not a bare plank; "plant" with the Snake Plant), then those the query's last word names ("Wall-Hung Toilet" before "Toilet Brush"). Plurals and accents no longer matter ("books" finds "Classic Book Set"). A query word under four letters must start a word, so "raf" no longer finds "Drafting Table" and "art" no longer lists every Articraft piece; an id finds its item only whole.
+- A word in another language ("kitaplık", "saksı", "halı") finds the pieces named so in it: Studio's catalog now carries each piece's name in Luw's 25 languages. They are looked up only for a word no English name, category or tag holds, so an English search never gains foreign hits, and they are never written into the scene.
+
 ## 0.3.23
 
 - The Luw Studio tools follow Luw Studio's editor of 2026-12-09 (core, mcp and nodes 1.1.6 with Luw's patches), three editor updates on from 0.3.21's:
