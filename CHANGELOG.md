@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.25
+
+- Camera shots for a video of the design (Luw Studio's Shots plugin, emiralp/luwstudio2#205): `create_shot` adds a camera move to the project's film, a ready-made move fitted to what the scene's data frames (outside: orbit, quarter arc, push in, pull back, reveal, drone descent, crane up, flyover, tracking, plan spin, round a building or any piece; inside: room pan, walk-in, room orbit at a person's eye in a room) or a path of keys of the assistant's own (where the camera stands and looks, a lens in mm, holds); `list_shots`, `update_shot` (name, length, pace, in the film or not, its place, its keys) and `delete_shots` read and change them. The same tools, inputs and answers as Studio's own assistant, less what needs Studio's 3D view: the user plays the shots and makes the MP4 in Studio's Shots panel (free). A move frames from Studio's default side; Studio's own frames from the side the user looks from.
+- The shot (`luwai:shot`) is a kind this server knows: its schema and the moves come from Luw Studio by `scripts/vendor-shots.mjs`, run with `scripts/vendor-editor.mjs` at every vendoring. A project's shots were already kept through every other tool's edit; a test now says so.
+
 ## 0.3.24
 
 - `search_assets` finds Luw Studio's own pieces first (Luw Studio's change of 2026-12-09, in the vendored core package; mcp and nodes are the same builds as 0.3.23's). Among items a query names alike, Luw's textured pieces come before the editor's plain starter pieces ("books" leads with the Classic Book Set, not four flat boxes; "shelf" with Wall Shelves, not a bare plank; "plant" with the Snake Plant), then those the query's last word names ("Wall-Hung Toilet" before "Toilet Brush"). Plurals and accents no longer matter ("books" finds "Classic Book Set"). A query word under four letters must start a word, so "raf" no longer finds "Drafting Table" and "art" no longer lists every Articraft piece; an id finds its item only whole.

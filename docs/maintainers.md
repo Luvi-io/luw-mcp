@@ -84,6 +84,7 @@ The `studio` toolset (hosted at `/studio`) runs the open-source editor's MCP sce
 
 ```bash
 node scripts/vendor-editor.mjs ../luwstudio2   # builds and packs both packages into vendor/
+node scripts/vendor-shots.mjs ../luwstudio2    # Studio's camera shots (src/studio/shots/vendor): schema, moves, path
 npm install && npm test
 ```
 

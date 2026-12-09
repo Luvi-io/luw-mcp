@@ -22,6 +22,8 @@ import type { ZodType } from "zod";
 import type { Extra } from "../context.js";
 import { studioIds } from "../luw-name.js";
 import { registerBathSpace } from "./bath-space/register.js";
+import { registerShots } from "./shots/register.js";
+import { shotTools } from "./shots/tools.js";
 import type { SceneGraphJson } from "./projects.js";
 
 // Pascal's own MCP tools (@pascal-app/mcp, MIT), run headless on Pascal's core store: the same tools
@@ -107,6 +109,9 @@ function pascal(): Runtime {
       studioCatalog,
     );
   }
+  // Luw Studio's Shots: its camera moves, a kind of this server's own and four tools on them (shots/tools.ts).
+  registerShots();
+  for (const tool of shotTools()) tools.set(tool.name, tool);
   runtime = { bridge, tools };
   return runtime;
 }
