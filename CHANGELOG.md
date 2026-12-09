@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.23
+
+- The Luw Studio tools follow Luw Studio's editor of 2026-12-09 (core, mcp and nodes 1.1.6 with Luw's patches), three editor updates on from 0.3.21's:
+  - Six garden tools: `add_tree` (1 to 40 trees in one call), `add_hedge` (along a line or a side of the lot), `add_planting` (a planting bed with its plants), `add_rock`, `add_site_surface` (a driveway, path or patio slab, or a lawn that clears the buildings, paving and beds) and `add_steps` (a short outside flight up to a porch, deck or sill).
+  - `create_roof`: a gable, shed, gambrel or barrel roof over a deep plan ridges along its long side, as in Studio.
+  - A finish built from a three.js module (`set_finish_script`: tiles, boards, paving) is not offered: it compiles the module, which needs the same store as a scripted object.
+- The guide's rules on building (scene facts and tools, stairs, custom designs) are the editor's own as this release bundles them, written out at each update of the editor packages, and no longer a copy of 1.0.4's: the site, wall types, posts and railings, porches, the ground line, `move_node`, roofs and glazed roofs and the garden tools are new in them. A rule that names a tool this server does not offer is left out.
 
 - `luw_image_to_3d` has no `texture` setting: Luw.ai now adds the high-detail texture pack to every Symphony request (8 credits) and none to Aria (3), on any account. Symphony with the pack turned off used to cost 8 credits for Aria's model. A `texture` an older client still sends is ignored.
 

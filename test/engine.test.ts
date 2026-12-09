@@ -166,7 +166,8 @@ describe("engine entry", () => {
     expect(api).not.toContain("luw_studio_");
     expect(api).not.toContain("luw://");
     expect(api).toContain("kitchen_add_run");
-    expect(api).toContain("## Scene Creation Rules");
+    expect(api).toContain("## Scene Facts and Tools");
+    expect(api).not.toMatch(/schema\/design/);
     expect(studioGuide()).toContain("luw_studio_list_projects");
   });
 

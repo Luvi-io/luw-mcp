@@ -3,7 +3,7 @@ import { BATCHABLE_TOOLS } from "@pascal-app/core/agent-tools";
 import { z, type ZodType } from "zod";
 import { luwName, luwNamed } from "../luw-name.js";
 import type { PascalTool, PascalToolConfig } from "./engine.js";
-import { PASCAL_SCENE_RULES } from "./pascal-guide.js";
+import { PASCAL_GUIDE_SECTIONS } from "./pascal-guide.js";
 
 // Which of Pascal's tools Luw offers and with which inputs, and the guide that goes with them: shared by
 // the MCP server's Studio tools (tools.ts, each call naming its project) and the engine entry
@@ -18,6 +18,7 @@ import { PASCAL_SCENE_RULES } from "./pascal-guide.js";
  * - undo, redo: history lives one call long here; luw_studio_undo undoes an edit.
  * - create_house_from_brief: it creates and publishes a Pascal project.
  * - author_scene: it compiles item modules, which need the same store as add_object.
+ * - set_finish_script: it compiles a finish module (tiles, boards, paving), which needs the same store.
  * - design_brief: furnishing isn't held behind a brief here (engine.ts), as in Studio's assistant.
  * - kitchen_check_clearance: it reads every kind's definitions (doors, items), which this server doesn't load.
  */
@@ -32,9 +33,23 @@ export const LEFT_OUT: ReadonlySet<string> = new Set([
   "redo",
   "create_house_from_brief",
   "author_scene",
+  "set_finish_script",
   "design_brief",
   "kitchen_check_clearance",
 ]);
+
+/** Pascal's guide on building, without a line that sends the assistant to a tool Luw leaves out. */
+const NAMES_LEFT_OUT = new RegExp(`\`(${[...LEFT_OUT].join("|")})\``);
+const PASCAL_SCENE_RULES = luwName(
+  PASCAL_GUIDE_SECTIONS.map((section) =>
+    section
+      .split("\n")
+      .filter((line) => !NAMES_LEFT_OUT.test(line))
+      .join("\n"),
+  ).join("\n\n"),
+);
+/** The design schema is a resource of this server; a host that holds the scene itself has none. */
+const SCHEMA_SENTENCE = / [^.]*`luw:\/\/studio\/design-schema`[^.]*\./g;
 
 /** Tools that replace the whole scene: only for a project with nothing built in it. */
 export const REPLACES_SCENE: ReadonlySet<string> = new Set(["create_from_template"]);
@@ -252,6 +267,6 @@ export function studioGuide(options: { forApi?: boolean } = {}): string {
     "",
     "A Studio tab that has the project open shows each edit within a few seconds. Edits the user is making in that tab at the same moment win: an edit here that would overwrite them is refused, and the tool says so.",
     "",
-    api ? PASCAL_SCENE_RULES.replace(" Read `luw://studio/design-schema` for its JSON Schema, rules and a worked example.", "") : PASCAL_SCENE_RULES,
+    api ? PASCAL_SCENE_RULES.replace(SCHEMA_SENTENCE, "") : PASCAL_SCENE_RULES,
   ].join("\n");
 }
