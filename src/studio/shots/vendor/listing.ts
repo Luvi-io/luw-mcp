@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 21008cade, apps/editor/luw/share/listing.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 324893845, apps/editor/luw/share/listing.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // What the Listing viewer (viewers.ts) lists beside the model: each floor with
 // its rooms and their areas, read from the scene alone, the way a sales or

@@ -1,5 +1,5 @@
 // Copies Luw Studio's Shots (apps/editor/luw/shots, our camera paths and film) into src/studio/shots/vendor: the
-// shot node's schema, the ready-made moves fitted to what they film, the camera path and the two helpers they
+// shot node's schema and its people's (luwai:actor, whose poses a shot keys), the ready-made moves fitted to what they film, the camera path and the two helpers they
 // read (the assistant's framing, the room list). Only what runs on scene data: the panel, the preview and the
 // film need the editor's 3D view. src/studio/shots/register.ts registers the kind, src/studio/shots/tools.ts
 // gives the assistant its tools. Run at every vendoring, with scripts/vendor-editor.mjs.
@@ -21,6 +21,7 @@ try {
 const FILES = [
   ["apps/editor/luw/shots/kind.ts", "kind.ts"],
   ["apps/editor/luw/shots/definition.ts", "definition.ts"],
+  ["apps/editor/luw/shots/actor-definition.ts", "actor-definition.ts"],
   ["apps/editor/luw/shots/path.ts", "path.ts"],
   ["apps/editor/luw/shots/film.ts", "film.ts"],
   ["apps/editor/luw/shots/presets.ts", "presets.ts"],
@@ -42,6 +43,9 @@ for (const [file, name] of FILES) {
   // The node draws its path in Studio's view only: no renderer here.
   if (name === "definition.ts")
     source = must(source, "  renderer: { kind: 'parametric', module: () => import('./renderer') },\n", "", file);
+  // A person is drawn in Studio's view only too.
+  if (name === "actor-definition.ts")
+    source = must(source, "  renderer: { kind: 'parametric', module: () => import('./actor-renderer') },\n", "", file);
   // NodeNext: relative imports name their .js file.
   source = source.replace(/(from\s+['"])(\.{1,2}\/[^'"]+?)(['"])/g, (_, a, path, b) => `${a}${path.endsWith(".js") ? path : `${path}.js`}${b}`);
   const left = source.match(/from\s+['"]@\/[^'"]+['"]/);

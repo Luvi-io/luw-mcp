@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 21008cade, apps/editor/luw/shots/film.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 324893845, apps/editor/luw/shots/film.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The film: the project's shots one after another, each a cut from the last.
 // Pure: a list of shots (as the scene holds them) in, the pose at any moment out.
@@ -42,15 +42,15 @@ export function makeFilm(shots: readonly ShotLike[]): Film {
   return { parts, duration: clock }
 }
 
+/** The shot playing `seconds` into the film. */
+export function filmPartAt(film: Film, seconds: number): FilmPart | null {
+  if (film.parts.length === 0) return null
+  for (const p of film.parts) if (seconds < p.start + p.plan.duration) return p
+  return film.parts[film.parts.length - 1]!
+}
+
 /** The shot playing `seconds` into the film and where its camera is. */
 export function filmPoseAt(film: Film, seconds: number): { id: string; pose: ShotPose } | null {
-  if (film.parts.length === 0) return null
-  let part = film.parts[film.parts.length - 1]!
-  for (const p of film.parts) {
-    if (seconds < p.start + p.plan.duration) {
-      part = p
-      break
-    }
-  }
-  return { id: part.id, pose: poseAt(part.plan, seconds - part.start) }
+  const part = filmPartAt(film, seconds)
+  return part ? { id: part.id, pose: poseAt(part.plan, seconds - part.start) } : null
 }

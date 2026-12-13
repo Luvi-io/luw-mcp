@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 21008cade, apps/editor/luw/shots/definition.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 324893845, apps/editor/luw/shots/definition.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The `luwai:shot` node: one camera move of the project's film, saved with the
 // scene (so it reaches versions, collaborators and the assistant like any other
@@ -7,6 +7,7 @@
 
 import { BaseNode, type NodeDefinition, nodeType, objectId } from '@pascal-app/core'
 import { z } from 'zod'
+import { PoseSchema } from './actor-definition.js'
 import { SHOT_KIND } from './kind.js'
 
 const Vec3 = z.tuple([z.number(), z.number(), z.number()])
@@ -16,6 +17,12 @@ export const ShotKeySchema = z.object({
   target: Vec3,
   fov: z.number().min(10).max(120).default(45),
   hold: z.number().min(0).max(30).optional(),
+})
+
+/** A person's keys in the shot: a pose at a share of its length (./cast.ts). */
+export const CastTrackSchema = z.object({
+  actorId: z.string(),
+  keys: z.array(z.object({ at: z.number().min(0).max(1), pose: PoseSchema })),
 })
 
 export const ShotNode = BaseNode.extend({
@@ -32,12 +39,14 @@ export const ShotNode = BaseNode.extend({
   order: z.number().default(0),
   /** Whether the film plays it. */
   inFilm: z.boolean().default(true),
+  /** What the people (`luwai:actor`) do while it plays. */
+  cast: z.array(CastTrackSchema).optional(),
 })
 export type ShotNode = z.infer<typeof ShotNode>
 
 /** What an agent reads about the kind (MCP); never shown, so it stays English. */
 const FOR_MODEL =
-  'One camera move of the project\'s film (Luw Shots): keys are where the camera stands (position), what it looks at (target) and its vertical lens in degrees (fov), with an optional hold in seconds; the camera glides through every key on a smooth curve at one speed, picking up and stopping gently when ease is "smooth". duration is the shot\'s length in seconds, holds included; order is its place in the film; inFilm whether the film plays it. World metres, y up. It draws nothing in the model.'
+  'One camera move of the project\'s film (Luw Shots): keys are where the camera stands (position), what it looks at (target) and its vertical lens in degrees (fov), with an optional hold in seconds; the camera glides through every key on a smooth curve at one speed, picking up and stopping gently when ease is "smooth". duration is the shot\'s length in seconds, holds included; order is its place in the film; inFilm whether the film plays it; cast, for each person (actorId of a luwai:actor), keys of a pose at a share of the shot (at 0 its start, 1 its end), eased from one to the next and held before the first and after the last. World metres, y up. It draws nothing in the model.'
 
 export const shotDefinition = {
   kind: SHOT_KIND,

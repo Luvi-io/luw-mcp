@@ -135,4 +135,43 @@ describe("shots", () => {
     expect(more.result.isError, text(more)).toBeFalsy();
     expect(shots(more.graph)).toHaveLength(1);
   });
+
+  it("keeps a project's people and a shot's keys of them through update_shot and other edits", async () => {
+    const { run, room } = await withRoom();
+    const made = (await run(room.graph as never, room.session, "create_shot", { move: "push-in" }, NO_CATALOG)) as unknown as Run;
+    const shot = shots(made.graph)[0]!;
+    const person = {
+      object: "node",
+      id: "luwactor_mcptest00001",
+      type: "luwai:actor",
+      parentId: shot.parentId,
+      visible: true,
+      metadata: {},
+      name: "Person",
+      position: [3, 0, 2],
+      facing: 180,
+      height: 1.75,
+      color: "#ece9e4",
+      pose: { rightUpperArm: { raise: 165 } },
+    };
+    const cast = [{ actorId: person.id, keys: [{ at: 0.3, pose: {} }, { at: 0.6, pose: { rightUpperArm: { raise: 165 } } }] }];
+    const graph = made.graph as { nodes: Record<string, unknown> } & Record<string, unknown>;
+    const site = graph.nodes[shot.parentId] as { children?: string[] };
+    const withPeople = {
+      ...graph,
+      nodes: {
+        ...graph.nodes,
+        [person.id]: person,
+        [shot.parentId]: { ...site, children: [...(site.children ?? []), person.id] },
+        [shot.id]: { ...(graph.nodes[shot.id] as object), cast },
+      },
+    };
+    const renamed = (await run(withPeople as never, made.session, "update_shot", { shotId: shot.id, name: "Arm up", seconds: 8 }, NO_CATALOG)) as unknown as Run;
+    expect(renamed.result.isError, text(renamed)).toBeFalsy();
+    expect((renamed.graph.nodes[shot.id] as { cast?: unknown }).cast).toEqual(cast);
+    const more = (await run(renamed.graph as never, renamed.session, "create_room", { name: "Study", polygon: [[8, 0], [11, 0], [11, 3], [8, 3]] }, NO_CATALOG)) as unknown as Run;
+    expect(more.result.isError, text(more)).toBeFalsy();
+    expect(more.graph.nodes[person.id]).toMatchObject({ type: "luwai:actor", pose: { rightUpperArm: { raise: 165 } } });
+    expect((more.graph.nodes[shot.id] as { cast?: unknown }).cast).toEqual(cast);
+  });
 });

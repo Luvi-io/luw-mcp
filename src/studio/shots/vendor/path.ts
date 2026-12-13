@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 21008cade, apps/editor/luw/shots/path.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 324893845, apps/editor/luw/shots/path.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // Shots (Luw's camera paths): where the camera is at any moment of a shot. Pure,
 // so it can be tested and run the same in the editor, the /render page and an
@@ -252,4 +252,58 @@ export function pathPoints(plan: ShotPlan, perStretch = 24): Vec3[] {
     for (let s = 0; s < perStretch; s++) out.push(curvePoint(eyes, i, s / perStretch))
   out.push([...eyes[eyes.length - 1]!])
   return out
+}
+
+/** Share of a run's time at which it has covered `distance` of its length (easeShare turned round). */
+function easeTime(ease: ShotEase, distance: number): number {
+  if (distance <= 0) return 0
+  if (distance >= 1) return 1
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2
+    if (easeShare(ease, mid) < distance) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
+}
+
+/** When the camera reaches each key, in seconds from the shot's start (a hold begins there). */
+export function keyTimes(plan: ShotPlan): number[] {
+  const times = plan.keys.map(() => 0)
+  for (const part of plan.parts) {
+    if (part.kind === 'hold') {
+      times[part.key] = part.start
+      continue
+    }
+    let covered = 0
+    for (let k = part.from + 1; k <= part.to; k++) {
+      covered += plan.stretches[k - 1]!.length
+      const share =
+        part.length > 1e-9 ? covered / part.length : (k - part.from) / (part.to - part.from)
+      times[k] = part.start + part.seconds * easeTime(plan.ease, share)
+    }
+  }
+  return times
+}
+
+/** Where the camera is a share of the way along the stretch from key `i` to key `i + 1`. */
+export function poseOnStretch(plan: ShotPlan, i: number, share: number): ShotPose {
+  const { keys } = plan
+  const stretch = plan.stretches[i]
+  if (!stretch) return keyPose(keys[Math.min(i, keys.length - 1)]!)
+  const u = stretchParam(stretch, Math.min(1, Math.max(0, share)))
+  return {
+    position: curvePoint(
+      keys.map((k) => k.position),
+      i,
+      u,
+    ),
+    target: curvePoint(
+      keys.map((k) => k.target),
+      i,
+      u,
+    ),
+    fov: lerp(keys[i]!.fov, keys[i + 1]!.fov, u),
+  }
 }
