@@ -418,25 +418,43 @@ export function registerGenerateTools(server: Server, deps: Deps) {
     "luw_upscale_image",
     {
       title: "Upscale an image",
-      description: "Luw.ai Photo Enhance AI: enhance the quality of an image and enlarge it 2x, 3x or 4x (8x is sent as 4x). Costs 1 credit.",
+      description:
+        "Luw.ai Photo Enhance AI: enhance the quality of an image and enlarge it 2x, 3x or 4x (aria, the default, 1 credit), " +
+        "or bring it to 2K (1 credit), 4K (2 credits) or 8K (6 credits, paid plans) with resolution (symphony).",
       inputSchema: {
         image: imageInput("Image to upscale"),
         scale: z
           .union([z.literal(2), z.literal(3), z.literal(4), z.literal(8)])
           .optional()
-          .describe("2, 3 or 4 (default 2). 8 is accepted and gives 4x, the largest size."),
+          .describe("Aria's size: 2, 3 or 4 (default 2). 8 is accepted and gives 4x, aria's largest. Symphony is sized by resolution instead."),
+        resolution: z
+          .enum(["2k", "4k", "8k"])
+          .optional()
+          .describe(
+            "Symphony's size; setting it runs symphony: 2k (1 credit), 4k (2 credits) or 8k (6 credits, on paid plans, always a JPEG). " +
+              "Use 8k only when the user asks for 8K.",
+          ),
         precision: f.precision,
+        // Aria here, as the luw.ai form opens.
+        engine: engineField(
+          "aria",
+          "Luw.ai model: aria (the default, enlarges by scale) or symphony (higher quality, sized by resolution, 2k when left out). " +
+            "Use symphony when the user chose it in this conversation.",
+        ),
       },
       annotations: { title: "Upscale image", ...GENERATE },
     },
-    handler(deps, async (a, ctx) =>
-      generate(ctx, "Photo Enhance AI", {
+    handler(deps, async (a, ctx) => {
+      // Only Symphony has the resolutions, so asking for one picks it. There hd is the size, not the scale
+      // (longcake Generation.enhance_size: 8 = 8K for 6 credits, 4 = 4K for 2), so a scale never reaches Symphony.
+      const symphony = a.engine === "symphony" || a.resolution !== undefined;
+      return generate(ctx, "Photo Enhance AI", {
         model: "enhance",
         image: await ctx.files.resolve(a.image, { signal: ctx.signal }),
-        hd: String(a.scale === 8 ? 4 : (a.scale ?? 2)),
-        precise: a.precision,
-      }),
-    ),
+        hd: symphony ? { "2k": "2", "4k": "4", "8k": "8" }[a.resolution ?? "2k"] : String(a.scale === 8 ? 4 : (a.scale ?? 2)),
+        ...common({ precision: a.precision, engine: symphony ? "symphony" : "aria" }),
+      });
+    }),
   );
 
   server.registerTool(

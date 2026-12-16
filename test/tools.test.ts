@@ -266,11 +266,11 @@ describe("generation", () => {
   });
 
   it("offers 4K only where the luw.ai form has the switch", async () => {
-    // Render, Interior, Exterior and Magic Prompt have it; Landscape, for one, has no 4K switch on luw.ai.
+    // Render, Interior, Exterior, Magic Prompt and Photo Enhance have it; Landscape, for one, has no 4K switch on luw.ai.
     const { client } = await connect(fakeLuw().fetch);
     const tools = (await client.listTools()).tools;
     const with4k = tools.filter((t) => (t.inputSchema.properties as any)?.resolution).map((t) => t.name);
-    expect(with4k.sort()).toEqual(["luw_edit_image", "luw_exterior_design", "luw_interior_design", "luw_render"]);
+    expect(with4k.sort()).toEqual(["luw_edit_image", "luw_exterior_design", "luw_interior_design", "luw_render", "luw_upscale_image"]);
   });
 
   it("runs on Symphony unless Aria is picked, 3DGen on Aria, and sends no model to tools that have none", async () => {
@@ -301,13 +301,14 @@ describe("generation", () => {
       "luw_interior_design",
       "luw_magic_wand",
       "luw_sketch_to_render",
+      "luw_upscale_image",
       "luw_vectorize_image",
     ]);
     for (const t of withEngine) {
       const engine = (t.inputSchema.properties as any).engine;
       expect(engine.enum).toEqual(["aria", "symphony"]);
-      // Aria where Symphony costs more than Aria and the luw.ai form opens on Aria.
-      expect(engine.default).toBe(["luw_image_to_3d", "luw_vectorize_image"].includes(t.name) ? "aria" : "symphony");
+      // Aria where the luw.ai form opens on Aria.
+      expect(engine.default).toBe(["luw_image_to_3d", "luw_upscale_image", "luw_vectorize_image"].includes(t.name) ? "aria" : "symphony");
       expect(t.inputSchema.required ?? []).not.toContain("engine");
     }
   });
@@ -333,6 +334,46 @@ describe("generation", () => {
     const { call } = await connect(luw.fetch);
     await call("luw_upscale_image", { image: "https://e.com/a.jpg", scale: 8 });
     expect(luw.generates()[0]!.json.hd).toBe("4");
+  });
+
+  it("upscales to 2K, 4K or 8K on Symphony, and by scale on Aria", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/u.jpg" }));
+    const { client, call } = await connect(luw.fetch);
+    const image = "https://e.com/a.jpg";
+    const props = (await client.listTools()).tools.find((t) => t.name === "luw_upscale_image")!.inputSchema.properties as any;
+    expect(props.resolution.enum).toEqual(["2k", "4k", "8k"]);
+    for (const args of [
+      { resolution: "2k" },
+      { resolution: "4k", precision: 90 },
+      { resolution: "8k" },
+      // Clients that fill in defaults send aria with it; only Symphony makes 8K.
+      { resolution: "8k", engine: "aria", scale: 2 },
+      { engine: "symphony" },
+      // 8 is 8K at 6 credits on Symphony, so a scale stays off it.
+      { engine: "symphony", scale: 8 },
+      { engine: "aria", scale: 3 },
+      {},
+    ]) {
+      await call("luw_upscale_image", { image, ...args });
+    }
+    const symphony = { model: "enhance", image, luwmodel: "symphony-3" };
+    expect(luw.generates().map((g) => g.json)).toEqual([
+      { ...symphony, hd: "2" },
+      { ...symphony, hd: "4", precise: 90 },
+      { ...symphony, hd: "8" },
+      { ...symphony, hd: "8" },
+      { ...symphony, hd: "2" },
+      { ...symphony, hd: "2" },
+      { model: "enhance", image, hd: "3" },
+      { model: "enhance", image, hd: "2" },
+    ]);
+  });
+
+  it("says why when a free account asks for 8K", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: false, upgrade: true, errors: { hd: ["8K is on paid plans"] } }));
+    const result = await (await connect(luw.fetch)).call("luw_upscale_image", { image: "https://e.com/a.jpg", resolution: "8k" });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("8K is on paid plans");
   });
 
   it("asks Pattern AI for the small tile only at size 512, on either engine", async () => {

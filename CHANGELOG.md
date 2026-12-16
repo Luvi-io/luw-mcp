@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.26
+
+- `luw_upscale_image` makes 2K, 4K and 8K: `resolution` runs Photo Enhance on Symphony (`luwmodel=symphony-3` with `hd` 2, 4 or 8) for 1, 2 or 6 credits. 8K is on paid plans and always a JPEG (about 8000 to 10000 px a side, 25 to 30 MB; the preview in the chat stays small). `engine: "symphony"` alone gives 2K. Without either, the request is the same as before: Aria, `scale` 2, 3 or 4, 1 credit; a `scale` is never sent to Symphony, where 8 means 8K.
+
 ## 0.3.25
 
 - Camera shots for a video of the design (Luw Studio's Shots plugin, emiralp/luwstudio2#205): `create_shot` adds a camera move to the project's film, a ready-made move fitted to what the scene's data frames (outside: orbit, quarter arc, push in, pull back, reveal, drone descent, crane up, flyover, tracking, plan spin, round a building or any piece; inside: room pan, walk-in, room orbit at a person's eye in a room) or a path of keys of the assistant's own (where the camera stands and looks, a lens in mm, holds); `list_shots`, `update_shot` (name, length, pace, in the film or not, its place, its keys) and `delete_shots` read and change them. The same tools, inputs and answers as Studio's own assistant, less what needs Studio's 3D view: the user plays the shots and makes the MP4 in Studio's Shots panel (free). A move frames from Studio's default side; Studio's own frames from the side the user looks from.

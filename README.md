@@ -297,7 +297,7 @@ Then ask: *"Render this viewport with Luw, golden hour. Capture the view, upload
 
 Built-in prompts show up as slash commands or prompt templates in your client: `model`, `redesign_room`, `stage_empty_room`, `sketch_to_render`, `product_shot`.
 
-Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` runs on Aria and asks before using Symphony, and `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1). Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
+Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` runs on Aria and asks before using Symphony, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
 
 ## Tools
 
@@ -310,7 +310,7 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_edit_image` | Edit any image with a sentence (Magic Prompt); 2K/4K | 1 (2 at 4K) |
 | `luw_magic_wand` | Masked edit: replace, remove, or apply a material | 1 |
 | `luw_landscape_design` | Gardens and outdoor areas, matched to climate and sun | 1 |
-| `luw_upscale_image` | Enhance and enlarge 2/3/4× (8× gives 4×) | 1 |
+| `luw_upscale_image` | Enhance and enlarge 2/3/4×, or to 2K/4K/8K with Symphony | 1 (2 at 4K, 6 at 8K) |
 | `luw_expand_image` | Outpaint a cropped photo to a wider view | 1 |
 | `luw_remove_furniture` | Empty a furnished room | 1 |
 | `luw_vectorize_image` | Photo or drawing to SVG | 1 (2 with Symphony) |
