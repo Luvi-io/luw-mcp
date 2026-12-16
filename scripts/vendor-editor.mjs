@@ -59,6 +59,18 @@ export const PASCAL_GUIDE_SECTIONS: readonly string[] = ${JSON.stringify(section
 `,
 );
 console.log("src/studio/pascal-guide.ts");
+// The scene versions this build reads: Studio stamps its own into every scene it saves (familyVersions), and
+// a build older than the stamp refuses the scene, reads included. /health names them (http.ts), so Luw
+// Studio's CI can tell when this server has fallen behind it (its scripts/check-scene-versions.mjs).
+const { sparseFamilyVersions } = await import(pathToFileURL(join(studio, "packages", "core", "dist", "ingress", "family-versions.js")).href);
+writeFileSync(
+  resolve(vendor, "..", "src", "studio", "scene-versions.ts"),
+  `// The versions of a scene's kinds this build reads (and stamps into what it saves), those above the editor's
+// frozen baseline. Written by scripts/vendor-editor.mjs from the vendored core; don't edit it by hand.
+export const SCENE_VERSIONS: Readonly<Record<string, number>> = ${JSON.stringify(sparseFamilyVersions(), null, 2)};
+`,
+);
+console.log("src/studio/scene-versions.ts");
 // npm reuses a cached tarball whose integrity the lockfile holds, so a plain `npm install` keeps the old
 // build when the version did not change: install the files themselves, which records their new integrity.
 console.log("Now point package.json at these files if the version changed, and run:");

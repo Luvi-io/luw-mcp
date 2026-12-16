@@ -33,6 +33,7 @@ import {
   type PascalTool,
 } from "../studio/engine.js";
 import { parseScene as parseStored, SCENE_FORMAT as FORMAT, serializeScene as serialize } from "../studio/projects.js";
+import { SCENE_VERSIONS as VERSIONS } from "../studio/scene-versions.js";
 import { registerCoreTools } from "../tools/core.js";
 import { registerGenerateTools } from "../tools/generate.js";
 import { VERSION } from "../version.js";
@@ -115,6 +116,9 @@ export interface EngineTool {
 
 /** The version of @luw-ai/mcp this engine came with. */
 export const ENGINE_VERSION: string = VERSION;
+
+/** The scene versions this engine reads; it refuses a scene Studio saved with a newer one. */
+export const SCENE_VERSIONS: Readonly<Record<string, number>> = VERSIONS;
 
 /** What Studio stamps into a scene it saved; a stored scene without it is a Studio 0.9 ("legacy") project. */
 export const SCENE_FORMAT: string = FORMAT;

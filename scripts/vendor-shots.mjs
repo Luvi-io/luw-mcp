@@ -22,6 +22,8 @@ const FILES = [
   ["apps/editor/luw/shots/kind.ts", "kind.ts"],
   ["apps/editor/luw/shots/definition.ts", "definition.ts"],
   ["apps/editor/luw/shots/path.ts", "path.ts"],
+  ["apps/editor/luw/shots/channels.ts", "channels.ts"],
+  ["apps/editor/luw/shots/follow.ts", "follow.ts"],
   ["apps/editor/luw/shots/film.ts", "film.ts"],
   ["apps/editor/luw/shots/presets.ts", "presets.ts"],
   ["apps/editor/luw/chat/capture-pose.ts", "capture-pose.ts"],

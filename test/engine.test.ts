@@ -159,6 +159,20 @@ describe("engine entry", () => {
     expect(other.kind === "scene" && other.legacy).toBe(true);
   });
 
+  it("opens and edits a scene with the versions this build names, and refuses a newer one", async () => {
+    const { defaultScene, runToolOnGraph, SCENE_VERSIONS } = await engine();
+    const graph = await defaultScene();
+    const level = Object.values(graph.nodes).find((n) => (n as { type: string }).type === "level") as { id: string };
+    const wall = { levelId: level.id, start: [0, 0], end: [4, 0] };
+    // What the vendored core stamps is what scene-versions.ts says: the file is written at every vendoring.
+    expect(graph.familyVersions).toEqual(SCENE_VERSIONS);
+    const edited = await runToolOnGraph({ ...graph, familyVersions: { ...SCENE_VERSIONS } }, null, "add_wall", wall, NO_CATALOG);
+    expect(edited.result.isError).toBeFalsy();
+    expect(edited.graph.familyVersions).toEqual(SCENE_VERSIONS);
+    const newer = { ...graph, familyVersions: { ...SCENE_VERSIONS, wall: SCENE_VERSIONS.wall! + 1 } };
+    await expect(runToolOnGraph(newer, null, "list_levels", {}, NO_CATALOG)).rejects.toThrow(/newer version/);
+  });
+
   it("writes the guide for a host that has the project open, without the MCP workflow", async () => {
     const { studioGuide } = await engine();
     const api = studioGuide({ forApi: true });

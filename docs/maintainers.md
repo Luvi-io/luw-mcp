@@ -88,6 +88,8 @@ node scripts/vendor-shots.mjs ../luwstudio2    # Studio's camera shots (src/stud
 npm install && npm test
 ```
 
+Do this after **every** Studio release that changes `packages/core/src/ingress/family-versions.ts`: Studio stamps those versions into each scene it saves, and an older build here refuses the scene, reads included (2026-12-12 to 12-17 every newly saved project was refused). `/health` shows what is live (`scene_versions`); Studio's workflow "Assistants follow the Studio" compares it. luw-api takes the same engine (archiagent `vendor/luw-engine`).
+
 Studio picks up an assistant's edit from the persona title stamp (`assistant-edit:<ms>`) the tools write after each save; deploy a Studio that understands it before a server that writes it.
 
 ## Adding a new Luw.ai model

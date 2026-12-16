@@ -5,7 +5,7 @@ import { z } from "zod";
 import { json } from "../../context.js";
 import type { PascalTool } from "../engine.js";
 import { ShotNode } from "./vendor/definition.js";
-import { filmShots, makeFilm } from "./vendor/film.js";
+import { actionStarts, filmShots, makeFilm } from "./vendor/film.js";
 import { SHOT_KIND, SHOTS_PLUGIN_ID } from "./vendor/kind.js";
 import { listingFloors } from "./vendor/listing.js";
 import type { ShotKey, Vec3 } from "./vendor/path.js";
@@ -74,7 +74,7 @@ const inOrder = () => filmShots(shotNodes().map((s) => ({ ...s, inFilm: true }))
 
 function filmLine() {
   const shots = filmShots(shotNodes());
-  return { shots: shots.map((s) => s.id), seconds: round(makeFilm(shots).duration, 1) };
+  return { shots: shots.map((s) => s.id), seconds: round(makeFilm(shots, actionStarts(shots)).duration, 1) };
 }
 
 /** Whether the project has Shots on in Studio; it is offered from Studio's Plugins until then. */

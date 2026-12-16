@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { DOCS_URL, VERSION, type LuwConfig } from "./config.js";
+import { SCENE_VERSIONS } from "./studio/scene-versions.js";
 import { createLuwServer } from "./mcp-server.js";
 import { createOAuth, STUDIO_PREVIEW_PATH } from "./oauth.js";
 
@@ -39,7 +40,7 @@ export function createFetchHandler(baseConfig: LuwConfig, fetchImpl?: typeof fet
         : jsonResponse({ error: "not_found" }, 404);
     }
     if (url.pathname === "/health" || url.pathname === "/healthz") {
-      return jsonResponse({ status: "ok", version: VERSION, oauth: !!oauth });
+      return jsonResponse({ status: "ok", version: VERSION, oauth: !!oauth, scene_versions: SCENE_VERSIONS });
     }
     if (url.pathname === "/" && request.method === "GET") {
       return jsonResponse({

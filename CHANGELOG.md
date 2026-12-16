@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.27
+
+- Opens the projects Luw Studio has saved since 2026-12-12 again. Studio stamps the versions of a scene's kinds into every scene it saves, and Studio's editor of that day raised them; this server still ran the editor of 2026-12-09, so every tool answered such a project with "This project was saved by a newer version of Luw.ai Studio", reads included. The vendored editor (core, mcp and nodes 1.1.6 with Luw's patches) is now Luw Studio's of 2026-12-16. The tools, their inputs and their descriptions are the same 114.
+- `/health` names the scene versions the server reads (`scene_versions`), and the engine entry exports them (`SCENE_VERSIONS`), so Luw Studio's CI tells when this server has fallen behind it. `scripts/vendor-editor.mjs` writes them from the vendored core.
+- `verify_scene` follows Studio's: overlapping floors are reported (`slab_floor_overlap`).
+- The camera shots' files (`scripts/vendor-shots.mjs`) are Studio's of 2026-12-16: a shot keeps its roll and what it follows.
+
 ## 0.3.26
 
 - `luw_upscale_image` makes 2K, 4K and 8K: `resolution` runs Photo Enhance on Symphony (`luwmodel=symphony-3` with `hd` 2, 4 or 8) for 1, 2 or 6 credits. 8K is on paid plans and always a JPEG (about 8000 to 10000 px a side, 25 to 30 MB; the preview in the chat stays small). `engine: "symphony"` alone gives 2K. Without either, the request is the same as before: Aria, `scale` 2, 3 or 4, 1 credit; a `scale` is never sent to Symphony, where 8 means 8K.

@@ -72,7 +72,8 @@ describe("hosted HTTP server", () => {
   it("has health, CORS and method handling", async () => {
     const { handle } = setup();
     const health = await handle(new Request("http://mcp.test/health"));
-    expect(await health.json()).toMatchObject({ status: "ok" });
+    // The scene versions this build reads, for Luw Studio's CI (a Studio ahead of them saves scenes refused here).
+    expect(await health.json()).toMatchObject({ status: "ok", scene_versions: { wall: expect.any(Number), element: expect.any(Number) } });
     expect(health.headers.get("access-control-allow-origin")).toBe("*");
     expect((await handle(new Request("http://mcp.test/mcp"))).status).toBe(405);
     expect((await handle(new Request("http://mcp.test/nope"))).status).toBe(404);
