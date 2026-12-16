@@ -1,21 +1,31 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { type AnyNode, type AnyNodeId, useScene } from "@pascal-app/core";
 import { sceneViewBounds, sceneViewPlan } from "@pascal-app/core/agent-operations";
-import { z } from "zod";
+import { z, type ZodType } from "zod";
 import { json } from "../../context.js";
 import type { PascalTool } from "../engine.js";
+import { turnOn } from "../plugins/turn-on.js";
+import type { ActorNode } from "./vendor/actor-definition.js";
+import { bodyFor } from "./vendor/bodies.js";
 import { ShotNode } from "./vendor/definition.js";
-import { actionStarts, filmShots, makeFilm } from "./vendor/film.js";
-import { SHOT_KIND, SHOTS_PLUGIN_ID } from "./vendor/kind.js";
+import { actionStarts, filmShots, makeFilm, shotLength } from "./vendor/film.js";
+import { FOLLOW_MODES, type Follow } from "./vendor/follow.js";
+import { ACTOR_KIND, SHOT_KIND, SHOTS_PLUGIN_ID, TRACK_KIND } from "./vendor/kind.js";
 import { listingFloors } from "./vendor/listing.js";
 import type { ShotKey, Vec3 } from "./vendor/path.js";
 import { type InsideMove, insideMove, MOVES, type MoveId, moveInfo, type OutsideMove, outsideMove } from "./vendor/presets.js";
+import { cleanPose } from "./vendor/rig.js";
+import { ANIMATE, readKeyframes } from "./vendor/shots-animate.js";
+import { castOf, READY_POSES, STOCK_MOVES } from "./vendor/shots-cast.js";
+import { wholeKeys, withoutLooseEnds } from "./vendor/track.js";
+import { TrackNode } from "./vendor/track-definition.js";
 
 // Luw Studio's Shots for assistants: the project's camera moves (`luwai:shot` nodes) listed, made from a
-// ready-made move fitted to the design or from keys of the assistant's own, changed and taken away. The
-// same four tools, inputs and answers as Studio's own assistant (luwstudio2 apps/editor/luw/chat/v2/shots.ts),
-// less what needs Studio's 3D view: the user's view as a key, playing a shot, making the film and a shot's
-// frames for an AI video. A move frames what the scene's data says (sceneViewBounds, as render_view does),
+// ready-made move fitted to the design or from keys of the assistant's own, changed and taken away, and the
+// film's actors animated. The same five steps, inputs and answers as Studio's own assistant (luwstudio2
+// apps/editor/luw/chat/v2/shots.ts), less what needs Studio's 3D view: the user's view as a key, playing a shot,
+// making the film, a shot's frames for an AI video, giving a model a skeleton, making a move from words and
+// seeing where a held piece jumps. A move frames what the scene's data says (sceneViewBounds, as render_view does),
 // from Studio's default side; Studio itself frames what its view draws, from the side the user looks from.
 
 type Nodes = Readonly<Record<string, AnyNode>>;
@@ -42,6 +52,8 @@ function refuse(message: string): never {
 
 const nodesNow = () => useScene.getState().nodes as unknown as Nodes;
 
+const siteId = (nodes: Nodes) => Object.values(nodes).find((n) => n.type === "site")?.id ?? null;
+
 function shotNodes(nodes: Nodes = nodesNow()): Shot[] {
   return Object.values(nodes).filter((n) => (n.type as string) === SHOT_KIND) as unknown as Shot[];
 }
@@ -52,7 +64,11 @@ function shotById(id: unknown): Shot {
   return shot;
 }
 
+/** Where each shot starts on the film's action, seconds (actors move on that clock). */
+const starts = () => actionStarts(shotNodes());
+
 function shotSummary(shot: Shot) {
+  const from = starts().get(shot.id) ?? 0;
   return {
     id: shot.id,
     name: shot.name ?? "Shot",
@@ -63,9 +79,13 @@ function shotSummary(shot: Shot) {
       position: k.position.map((n) => round(n)),
       target: k.target.map((n) => round(n)),
       lensMm: focalOf(k.fov),
+      ...(k.roll ? { rollDeg: k.roll } : {}),
       ...(k.hold ? { holdSeconds: k.hold } : {}),
     })),
     inFilm: shot.inFilm !== false,
+    action: [round(from), round(from + shotLength(shot))],
+    ...(shot.start !== undefined ? { startsAt: shot.start } : {}),
+    ...(shot.follow ? { follow: shot.follow } : {}),
   };
 }
 
@@ -139,9 +159,16 @@ function freeName(base: string): string {
   for (let n = 2; ; n++) if (!taken.has(`${base} ${n}`)) return `${base} ${n}`;
 }
 
-function addShot(shot: { name: string; keys: ShotKey[]; duration: number; ease?: "smooth" | "linear"; move?: string }): string {
+function addShot(shot: {
+  name: string;
+  keys: ShotKey[];
+  duration: number;
+  ease?: "smooth" | "linear";
+  move?: string;
+  follow?: Follow;
+}): string {
   const nodes = nodesNow();
-  const parentId = Object.values(nodes).find((n) => n.type === "site")?.id ?? null;
+  const parentId = siteId(nodes);
   const last = Math.max(0, ...shotNodes(nodes).map((s) => s.order ?? 0));
   const node = ShotNode.parse({
     parentId,
@@ -150,6 +177,7 @@ function addShot(shot: { name: string; keys: ShotKey[]; duration: number; ease?:
     duration: shot.duration,
     ease: shot.ease ?? "smooth",
     move: shot.move,
+    ...(shot.follow ? { follow: shot.follow } : {}),
     order: last + 1,
   });
   useScene.getState().createNodes([{ node: node as unknown as AnyNode, parentId: (parentId ?? undefined) as AnyNodeId | undefined }]);
@@ -169,6 +197,10 @@ const Key = z.object({
   position: Point.describe("Where the camera stands, [x, y, z] world metres, y up."),
   target: Point.describe("What it looks at, [x, y, z]."),
   lensMm: z.number().optional().describe("Focal length, 16 (wide) to 85 (tight). Default 28."),
+  rollDeg: z
+    .number()
+    .optional()
+    .describe("Optional: degrees the camera turns about the way it looks, clockwise as seen through it (-180 to 180); level by default."),
   holdSeconds: z.number().optional().describe("Optional: stays still here this long."),
 });
 type KeyIn = z.infer<typeof Key>;
@@ -179,8 +211,72 @@ function readKeys(value: KeyIn[] | undefined): ShotKey[] {
   return value.map((k) => {
     const mm = typeof k.lensMm === "number" ? Math.min(85, Math.max(16, k.lensMm)) : 28;
     const hold = typeof k.holdSeconds === "number" ? Math.min(30, Math.max(0, k.holdSeconds)) : 0;
-    return { position: k.position as Vec3, target: k.target as Vec3, fov: round(fovOf(mm), 1), ...(hold > 0 ? { hold } : {}) };
+    const roll = typeof k.rollDeg === "number" ? round(Math.min(180, Math.max(-180, k.rollDeg)), 1) : 0;
+    return {
+      position: k.position as Vec3,
+      target: k.target as Vec3,
+      fov: round(fovOf(mm), 1),
+      ...(roll ? { roll } : {}),
+      ...(hold > 0 ? { hold } : {}),
+    };
   });
+}
+
+const FollowIn = z
+  .object({
+    targetId: z.string().describe("The actor (list_shots actors)."),
+    mode: z
+      .enum(FOLLOW_MODES)
+      .describe(
+        "look: the camera goes along its keys and aims at the actor wherever it is; ride: the whole camera moves with the actor, its keys where it stands from where the actor is on the shot's first frame (one key travels alongside it).",
+      ),
+  })
+  .nullable()
+  .optional()
+  .describe("The actor the camera follows, in place of keys matched to its moves by hand; null: none (the default).");
+
+/** The actor a shot's camera follows: one of the film's actors; null, none. */
+function readFollow(follow: Follow | null): Follow | undefined {
+  if (follow === null) return undefined;
+  const actors = castOf(nodesNow());
+  if (!actors.some((a) => a.id === follow.targetId))
+    refuse(`follow.targetId is one of the film's actors (list_shots): ${actors.map((a) => a.id).join(", ") || "none yet, animate one first"}.`);
+  return follow;
+}
+
+/** The track that moves a target: its own id first, as Studio plays it (shots-cast.ts tracksByTarget). */
+function trackOf(targetId: string): TrackNode | undefined {
+  const tracks = Object.values(nodesNow()).filter((n) => (n.type as string) === TRACK_KIND) as unknown as TrackNode[];
+  const its = tracks.filter((t) => t.targetId === targetId).sort((a, b) => a.id.localeCompare(b.id));
+  return its.find((t) => t.id === `luwtrack_${targetId}`) ?? its[0];
+}
+
+/** An actor's keyframes, all replaced (Studio's animate, shots/animate.ts replaceTrack). */
+function animate(targetId: string, keyframes: unknown) {
+  const nodes = nodesNow();
+  const target = nodes[targetId];
+  const actor = (target?.type as string) === ACTOR_KIND ? (target as unknown as ActorNode) : null;
+  const piece = target?.type === "item" || target?.type === "procedural-item";
+  if (!target || (!actor && !piece)) refuse("targetId must be an actor (luwai:actor) or a piece of this project (an item).");
+  const keys = withoutLooseEnds(
+    wholeKeys(readKeyframes(keyframes, actor, nodes), ({ pose, ...patch }) =>
+      actor && pose ? { ...patch, pose: cleanPose(pose, bodyFor(actor.body).skeleton.bends) } : patch,
+    ),
+  );
+  const store = useScene.getState();
+  const track = trackOf(targetId);
+  // A piece's keys are in the frame of what it stands on now.
+  const hostId = actor ? undefined : (target.parentId ?? undefined);
+  if (keys.length === 0) {
+    if (track) store.deleteNodes([track.id as AnyNodeId]);
+  } else if (track) store.updateNode(track.id as AnyNodeId, { keys, hostId } as Partial<AnyNode>);
+  else {
+    const parentId = siteId(nodes);
+    const node = TrackNode.parse({ id: `luwtrack_${targetId}`, parentId, targetId, keys, ...(hostId ? { hostId } : {}) });
+    store.createNodes([{ node: node as unknown as AnyNode, parentId: (parentId ?? undefined) as AnyNodeId | undefined }]);
+  }
+  if (keys.length > 0) turnOn([SHOTS_PLUGIN_ID]);
+  return keys;
 }
 
 const answer = (value: unknown): CallToolResult => json(value);
@@ -192,6 +288,9 @@ const OUTSIDE_LINES = MOVES.filter((m) => !m.inside)
   .map((m) => `${m.id} (${m.hint.toLowerCase()}, ${m.seconds} s)`)
   .join("; ");
 
+/** animate_actor's inputs: Studio's own JSON Schema, read as the zod fields a tool here takes. */
+const animateInputs = () => (z.fromJSONSchema(ANIMATE.parameters as never) as unknown as z.ZodObject).shape as unknown as Record<string, ZodType>;
+
 export function shotTools(): PascalTool[] {
   return [
     {
@@ -199,7 +298,7 @@ export function shotTools(): PascalTool[] {
       config: {
         title: "List camera shots",
         description:
-          "The project's camera shots (Luw Studio's Shots: camera moves for a video of the project) in film order, the film's length, the ready-made moves create_shot takes and the rooms an inside move can stand in. Read it before changing a shot.",
+          "The project's camera shots (Luw Studio's Shots: camera moves for a video of the project) in film order, each with the seconds of the film's action it films, and the film's length; the actors (whatever moves in the film: a mannequin, an actor with a skeleton and its moves, a scene piece animated in place) with their keyframes' seconds; the ready poses and the mannequins' ready moves animate_actor takes; the ready-made camera moves create_shot takes and the rooms an inside move can stand in. Read it before changing a shot or animating.",
         inputSchema: {},
         annotations: { title: "List shots", ...READ },
       },
@@ -207,6 +306,9 @@ export function shotTools(): PascalTool[] {
         answer({
           shots: inOrder().map(shotSummary),
           film: filmLine(),
+          actors: castOf(nodesNow()),
+          readyPoses: READY_POSES,
+          mannequinMoves: STOCK_MOVES,
           moves: MOVES.map((m) => ({ id: m.id, inside: m.inside, seconds: m.seconds, does: m.hint })),
           rooms: rooms(),
           shotsPlugin: shotsOn() ? "on" : "off: Plugins → Shots in Luw Studio",
@@ -228,13 +330,15 @@ export function shotTools(): PascalTool[] {
             .enum(["smooth", "constant"])
             .optional()
             .describe("smooth eases in and out; constant keeps one speed (an orbit). Default: the move's, or smooth."),
+          follow: FollowIn,
         },
         annotations: { title: "Create shot", ...WRITE },
       },
       callback: (raw) => {
-        const args = raw as { move?: MoveId; subjectId?: string; roomId?: string; keys?: KeyIn[]; name?: string; seconds?: number; pace?: string };
+        const args = raw as { move?: MoveId; subjectId?: string; roomId?: string; keys?: KeyIn[]; name?: string; seconds?: number; pace?: string; follow?: Follow | null };
         if ((args.move === undefined) === (args.keys === undefined)) refuse("Give one of move or keys.");
         const name = typeof args.name === "string" && args.name.trim() ? args.name.trim() : undefined;
+        const follow = args.follow ? readFollow(args.follow) : undefined;
         let id: string;
         if (args.move !== undefined) {
           const move = args.move;
@@ -255,9 +359,10 @@ export function shotTools(): PascalTool[] {
             duration: seconds(args.seconds, info.seconds),
             ease: ease(args.pace) ?? info.ease,
             move,
+            follow,
           });
         } else {
-          id = addShot({ name: name ?? "Shot", keys: readKeys(args.keys), duration: seconds(args.seconds, 8), ease: ease(args.pace) });
+          id = addShot({ name: name ?? "Shot", keys: readKeys(args.keys), duration: seconds(args.seconds, 8), ease: ease(args.pace), follow });
         }
         return answer({ shot: shotSummary(shotById(id)), film: filmLine(), note: inStudio() });
       },
@@ -267,7 +372,7 @@ export function shotTools(): PascalTool[] {
       config: {
         title: "Change a camera shot",
         description:
-          "Changes a camera shot (list_shots): its name, length, pace, whether the film plays it, its place in the film, or its keys (the whole list again). The user's own edits stay unless you give keys.",
+          "Changes a camera shot (list_shots): its name, length, pace, whether the film plays it, its place in the film, the second of the film's action it films from, the actor its camera follows, or its keys (the whole list again). The user's own edits stay unless you give keys.",
         inputSchema: {
           shotId: z.string(),
           name: z.string().optional(),
@@ -275,12 +380,19 @@ export function shotTools(): PascalTool[] {
           pace: z.enum(["smooth", "constant"]).optional(),
           inFilm: z.boolean().optional().describe("false leaves it out of the film, kept."),
           place: z.number().optional().describe("Its place in the film, 1 first."),
+          startsAt: z
+            .number()
+            .optional()
+            .describe(
+              "The second of the film's action it films from, to film earlier action again from this camera (a replay); a negative number: right after the film's shots before it (the default).",
+            ),
           keys: z.array(Key).optional().describe("All its keys, replaced."),
+          follow: FollowIn,
         },
         annotations: { title: "Change shot", ...WRITE, idempotentHint: true },
       },
       callback: (raw) => {
-        const args = raw as { shotId: string; name?: string; seconds?: number; pace?: string; inFilm?: boolean; place?: number; keys?: KeyIn[] };
+        const args = raw as { shotId: string; name?: string; seconds?: number; pace?: string; inFilm?: boolean; place?: number; startsAt?: number; keys?: KeyIn[]; follow?: Follow | null };
         const shot = shotById(args.shotId);
         const patch: Partial<Shot> = {};
         if (typeof args.name === "string" && args.name.trim()) patch.name = args.name.trim();
@@ -289,6 +401,8 @@ export function shotTools(): PascalTool[] {
         if (pace) patch.ease = pace;
         if (typeof args.inFilm === "boolean") patch.inFilm = args.inFilm;
         if (args.keys !== undefined) patch.keys = readKeys(args.keys);
+        if (typeof args.startsAt === "number") patch.start = args.startsAt < 0 ? undefined : round(Math.min(3600, args.startsAt), 3);
+        if (args.follow !== undefined) patch.follow = readFollow(args.follow);
         if (Object.keys(patch).length > 0) updateShot(shot.id, patch);
         if (typeof args.place === "number" && Number.isFinite(args.place)) {
           const order = inOrder().map((s) => s.id);
@@ -315,6 +429,26 @@ export function shotTools(): PascalTool[] {
         if (found.length === 0) refuse("shotIds must be shots of this project (list_shots).");
         useScene.getState().deleteNodes(found as AnyNodeId[]);
         return answer({ deleted: found, film: filmLine() });
+      },
+    },
+    {
+      name: "animate_actor",
+      config: {
+        title: "Animate an actor",
+        description: `${ANIMATE.description} A new mannequin is place_plugin_nodes({ kind: "${ACTOR_KIND}" }). The user plays it in Luw Studio's Shots panel.`,
+        inputSchema: animateInputs(),
+        annotations: { title: "Animate actor", ...WRITE, destructiveHint: true, idempotentHint: true },
+      },
+      callback: (raw) => {
+        const { targetId, keyframes } = raw as { targetId: string; keyframes: unknown };
+        const keys = animate(targetId, keyframes);
+        return answer({
+          targetId,
+          keyframes: keys.length,
+          ...(keys.length > 0 ? { from: keys[0]!.t, to: keys[keys.length - 1]!.t } : {}),
+          film: filmLine(),
+          note: inStudio(),
+        });
       },
     },
   ];

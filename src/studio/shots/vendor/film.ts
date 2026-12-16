@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 9248362c8, apps/editor/luw/shots/film.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/film.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The film: the project's shots one after another, each a cut from the last.
 // The people and objects follow one action, counted in seconds (./track.ts); each shot

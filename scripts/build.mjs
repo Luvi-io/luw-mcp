@@ -22,6 +22,8 @@ const common = {
   target: "node20",
   minify: true,
   legalComments: "none",
+  // One of the bundled plugins writes a key twice; the last one counts, as in the browser.
+  logOverride: { "duplicate-object-key": "silent" },
   logLevel: "info",
 };
 
@@ -92,6 +94,11 @@ async function writeNotices(metafiles) {
     const licenseFile = (await readdir(new URL(dir, root))).find((f) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(f));
     const text = licenseFile ? (await readFile(new URL(`${dir}/${licenseFile}`, root), "utf8")).trim() : undefined;
     entries.set(key, { name: pkg.name, version: pkg.version, license: pkg.license, author: pkg.author, text });
+  }
+  // Studio's plugins come bundled already (scripts/vendor-plugins.mjs), with their licenses beside them.
+  for (const e of JSON.parse(await readFile(new URL("src/studio/plugins/vendor/notices.json", root), "utf8"))) {
+    const key = `${e.name}@${e.version}`;
+    if (!entries.has(key)) entries.set(key, e);
   }
   // A package shipped without its license file takes its scope's (one project's packages share one),
   // else its license's name and author.

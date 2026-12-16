@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.28
+
+- Pieces of Luw Studio's plugins: `list_plugins` gives the nine plugins (trees, landscape, pool, streetscape, environment, Bath Space, Skeleton X-ray, Shots, sprinklers), whether the project has each on, their 122 kinds and, with a `pluginId`, the fields each kind takes; `place_plugin_nodes` places up to 200 of them in one call, each made from its kind's defaults and checked by its own schema, and turns their plugins on in the project. One piece that can't be made refuses the whole call and says why. Not placed here: the Skeleton X-ray and the sprinklers, which open in Studio behind their one-time notice, and the kinds drawn by hand there (a river, a pathway).
+- The film's actors: `animate_actor` gives an actor (`luwai:actor`, a mannequin or a four-legged one, or one with a skeleton) or any piece of the scene its keyframes: where it goes, walking and facing the way it goes, poses, ready moves, and a piece held in an actor's hand. The same inputs, checks and words as Studio's own assistant: both run Studio's `shots-animate.ts` (`scripts/vendor-shots.mjs`). `list_shots` also gives the actors, the ready poses and moves and the seconds of the film each shot films; `create_shot` and `update_shot` take `follow` (the camera stays on an actor) and a key's `rollDeg`, `update_shot` also `startsAt`. Playing it and the MP4 stay in Studio's Shots panel, as do Add a skeleton and Describe a move.
+- A scene that holds plugin pieces is read with their kinds known: `apply_patch` checks their fields, and `verify_scene` no longer reports them as an unknown kind. What a newer plugin saved on a piece is kept.
+- The plugins' kinds come from Luw Studio by `scripts/vendor-plugins.mjs` and load on the first scene or call that names one. 117 tools.
+
 ## 0.3.27
 
 - Opens the projects Luw Studio has saved since 2026-12-12 again. Studio stamps the versions of a scene's kinds into every scene it saves, and Studio's editor of that day raised them; this server still ran the editor of 2026-12-09, so every tool answered such a project with "This project was saved by a newer version of Luw.ai Studio", reads included. The vendored editor (core, mcp and nodes 1.1.6 with Luw's patches) is now Luw Studio's of 2026-12-16. The tools, their inputs and their descriptions are the same 114.

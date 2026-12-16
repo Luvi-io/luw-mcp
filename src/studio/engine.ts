@@ -22,6 +22,8 @@ import type { ZodType } from "zod";
 import type { Extra } from "../context.js";
 import { studioIds } from "../luw-name.js";
 import { registerBathSpace } from "./bath-space/register.js";
+import { knowPluginKinds } from "./plugins/register.js";
+import { pluginTools } from "./plugins/tools.js";
 import { registerShots } from "./shots/register.js";
 import { shotTools } from "./shots/tools.js";
 import type { SceneGraphJson } from "./projects.js";
@@ -109,9 +111,10 @@ function pascal(): Runtime {
       studioCatalog,
     );
   }
-  // Luw Studio's Shots: its camera moves, a kind of this server's own and four tools on them (shots/tools.ts).
+  // Luw Studio's Shots: its camera moves and the film's actors, kinds of this server's own and five tools on
+  // them (shots/tools.ts); and the pieces Studio's plugins add, with the two tools that place them (plugins/tools.ts).
   registerShots();
-  for (const tool of shotTools()) tools.set(tool.name, tool);
+  for (const tool of [...shotTools(), ...pluginTools()]) tools.set(tool.name, tool);
   runtime = { bridge, tools };
   return runtime;
 }
@@ -164,6 +167,7 @@ export function runOnScene(
     let read: Promise<readonly AssetInput[]> | undefined;
     activeCatalog = () => (read ??= catalog());
     activeAssetViews = assetViews;
+    await knowPluginKinds([graph.nodes, args]);
     // Nothing of the last call's project may remain: loadDefault keeps a scene already in the store,
     // and setScene keeps the plugin state of a scene that names none.
     useScene.getState().unloadScene();

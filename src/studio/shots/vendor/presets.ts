@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 9248362c8, apps/editor/luw/shots/presets.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/presets.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // Shots' ready-made moves: the keys of a camera move worked out from what it
 // films. Outside moves frame a subject's box (a building, the selection, the

@@ -84,9 +84,12 @@ The `studio` toolset (hosted at `/studio`) runs the open-source editor's MCP sce
 
 ```bash
 node scripts/vendor-editor.mjs ../luwstudio2   # builds and packs both packages into vendor/
-node scripts/vendor-shots.mjs ../luwstudio2    # Studio's camera shots (src/studio/shots/vendor): schema, moves, path
+node scripts/vendor-shots.mjs ../luwstudio2    # Studio's camera shots and actors (src/studio/shots/vendor): schemas, moves, keyframe rules
+node scripts/vendor-plugins.mjs ../luwstudio2  # the kinds Studio's plugins add (src/studio/plugins/vendor), also when Studio pins a newer plugin
 npm install && npm test
 ```
+
+The checkout needs its packages installed (`bun install`) and `bun run build` run in `packages/geometry-script` and `packages/ifc-converter`. The plugins' kinds (2 MB of the bundle) load on the first scene or call that names one, not at start (`src/studio/plugins/register.ts`).
 
 Do this after **every** Studio release that changes `packages/core/src/ingress/family-versions.ts`: Studio stamps those versions into each scene it saves, and an older build here refuses the scene, reads included (2026-12-12 to 12-17 every newly saved project was refused). `/health` shows what is live (`scene_versions`); Studio's workflow "Assistants follow the Studio" compares it. luw-api takes the same engine (archiagent `vendor/luw-engine`).
 

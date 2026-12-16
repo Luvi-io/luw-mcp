@@ -348,7 +348,8 @@ Every generation uses your [Luw.ai credits](https://app.luw.ai/pricing). Variati
 | `luw_studio_rename_project` | Rename a project |
 | `luw_studio_undo` | Put back the scene from before the last assistant edit (again: redo) |
 | Scene tools | Luw Studio's editor tools, each taking a `project_id`: read (`get_level_summary`, `get_zones`, `get_walls`, `find_by_type`, `measure`, `verify_scene`, …) and build (`create_story_shell`, `create_room`, `add_wall`, `add_door`, `add_window`, `create_stair`, `create_roof`, `furnish_room`, `place_items`, `paint`, `apply_patch`, …) |
-| Camera shots | `create_shot` (a ready-made move fitted to the design: an orbit, a drone descent, a flyover, a walk into a room; or a path of its own), `list_shots`, `update_shot`, `delete_shots`: the shots of the project's video, which you play and make into an MP4 in Studio's Shots panel (free) |
+| Plugin pieces | `list_plugins` and `place_plugin_nodes`: the pieces Studio's plugins add (pools, pergolas, decks and other landscape pieces, street lamps, signs and roads, bathroom fixtures, film actors). Placing one turns its plugin on in the project |
+| Camera shots | `create_shot` (a ready-made move fitted to the design: an orbit, a drone descent, a flyover, a walk into a room; or a path of its own), `list_shots`, `update_shot`, `delete_shots`: the shots of the project's video, which you play and make into an MP4 in Studio's Shots panel (free). `animate_actor` moves the film's actors over it: a mannequin walks, sits, dances or carries a piece, and any piece can move |
 
 The scene tools run on the same core as Luw Studio, with its catalog (Luw's own pieces included) and its defaults. They don't use credits. A project last saved by the previous Luw Studio is readable; open it once in Studio to edit it here. `luw://studio/guide` is the building guide the assistant reads first.
 
@@ -410,7 +411,8 @@ LUW_API_KEY=... npm run smoke            # live checks against the real API (fre
 LUW_API_KEY=... npm run smoke -- --paid  # plus one real generation (1 credit)
 npm run mcpb           # build/luw.mcpb, the Claude Desktop extension
 node scripts/vendor-editor.mjs ../luwstudio2  # rebuild vendor/: the editor core + MCP as Luw Studio runs them
-node scripts/vendor-shots.mjs ../luwstudio2   # Studio's camera shots: the shot's schema and its ready-made moves
+node scripts/vendor-shots.mjs ../luwstudio2   # Studio's camera shots and actors: their schemas, ready-made moves and keyframe rules
+node scripts/vendor-plugins.mjs ../luwstudio2 # the kinds Studio's plugins add, bundled, with their licenses
 ```
 
 ## Support
