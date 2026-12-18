@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/follow.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/follow.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // A shot's camera following one actor (Luw Shots, 2026-12-16): the camera's keys stay the
 // person's, and the actor's place over the film's action moves what they film.

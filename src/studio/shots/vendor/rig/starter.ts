@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/rig/starter.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/rig/starter.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The stock moves a character is rigged with (Luw Shots, 2026-12-15): ten for a humanoid and ten
 // for a four-legged one, picked from the rigger's catalog of 447 (fal hyper3d rigging). The

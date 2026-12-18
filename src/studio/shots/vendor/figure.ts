@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/figure.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/figure.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // A body as data, for every kind of figure Shots draws (./bodies.ts): its bones, each hung
 // from its parent at an offset and turned by the pose, and the plain shapes on them. One

@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/bodies.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/bodies.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The kinds of figure a Shots person can be (2026-12-13), by skeleton, as previz tools have
 // them: a humanoid (./rig.ts), a plain mannequin that stands for anyone (a person, a

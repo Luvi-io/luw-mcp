@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/chat/v2/shots-animate.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/chat/v2/shots-animate.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The assistant's `animate` step (./shots.ts): what its keyframes are to the model and how they are
 // read into a track's keys, every refusal included. Pure (the scene's nodes in), so luw-mcp runs

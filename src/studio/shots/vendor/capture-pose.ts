@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/chat/capture-pose.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/chat/capture-pose.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // Where the assistant's capture camera stands. Pure, so the framing can be
 // tested; chat-capture.ts feeds it the subject's world bounds.
