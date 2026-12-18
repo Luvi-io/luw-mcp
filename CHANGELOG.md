@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.29
+
+- A project whose saved scene holds a parent loop (one piece inside another that is inside the first, which only a scene written by hand holds) no longer stalls the server. Such a loop survived the load when the site sat in it or the scene listed no top node, and then `duplicate_node` and `create_shot`'s room camera walked it forever, holding up every call behind them. The load now puts a looped site back on top, keeping everything under it, and leaves out what else still loops (Luw Studio's change of 2026-12-18, emiralp/luwstudio2#332, in the vendored core package).
+- The vendored editor is Luw Studio's of 2026-12-18; the film's keys keep their moment to the millisecond, as in Studio. The tools, their inputs and their descriptions are the same 117; all 201 public Explore scenes read, edit and save exactly as on 0.3.28.
+
 ## 0.3.28
 
 - Pieces of Luw Studio's plugins: `list_plugins` gives the nine plugins (trees, landscape, pool, streetscape, environment, Bath Space, Skeleton X-ray, Shots, sprinklers), whether the project has each on, their 122 kinds and, with a `pluginId`, the fields each kind takes; `place_plugin_nodes` places up to 200 of them in one call, each made from its kind's defaults and checked by its own schema, and turns their plugins on in the project. One piece that can't be made refuses the whole call and says why. Not placed here: the Skeleton X-ray and the sprinklers, which open in Studio behind their one-time notice, and the kinds drawn by hand there (a river, a pathway).

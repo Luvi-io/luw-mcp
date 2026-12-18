@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/moves.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/moves.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // A character's moves at one second of the film's action (Luw Shots, 2026-12-15). A person with a
 // rigged model (luwai:actor `model`) plays the moves baked into it from the `clip` keys of its
@@ -138,6 +138,9 @@ export function inStep(
 const fadeOf = (events: readonly MoveEvent[], i: number) =>
   i === 0 ? FADE : Math.min(FADE, events[i]!.t - events[i - 1]!.t)
 
+/** A key keeps its moment to the millisecond: one keyed at t can stand this much after it. */
+const ROUNDED = 5e-4
+
 /** The keyed move playing at t: the latest move key at or before t, until a once move ends. */
 export function activeMove(
   events: readonly MoveEvent[],
@@ -145,7 +148,7 @@ export function activeMove(
   clips: readonly RigClip[],
 ): string | null {
   let k = -1
-  while (k + 1 < events.length && events[k + 1]!.t <= t) k++
+  while (k + 1 < events.length && events[k + 1]!.t <= t + ROUNDED) k++
   const move = k >= 0 ? playing(events[k]!.clip, clips) : null
   return move && t < endOf(move, events[k]!.t) ? move.id : null
 }

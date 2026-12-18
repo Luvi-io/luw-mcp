@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/track.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/track.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // One animated thing at a moment of the film's action (Luw Shots' keyframes, 2026-12-15): its
 // track's keys (./track-definition.ts) compiled into channels, and the edits made to them.

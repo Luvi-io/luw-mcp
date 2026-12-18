@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 75640b9ac, apps/editor/luw/shots/track-definition.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/track-definition.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The `luwai:track` node: how one figure (`luwai:actor`) or object moves over the film's action
 // (Luw Shots, 2026-12-15), one track per thing, its id `luwtrack_<targetId>` so it is known from
