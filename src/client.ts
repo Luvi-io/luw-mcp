@@ -92,6 +92,12 @@ export class LuwClient {
     return this.opts.apiKey.length > 0 || Object.keys(this.opts.authHeaders ?? {}).length > 0;
   }
 
+  /** The caller's credentials, for Luw Studio's own API (studio.luw.ai/api/v1), which takes the same key. */
+  authorization(): Record<string, string> {
+    if (!this.hasApiKey) throw new MissingApiKeyError(this.opts.missingKeyHint ?? "set the LUW_API_KEY environment variable in your MCP client config.");
+    return this.opts.apiKey ? { Authorization: `Bearer ${this.opts.apiKey}` } : { ...this.opts.authHeaders };
+  }
+
   async request<T = Params>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
     const { query, json, form, signal, auth = true, retry = method === "GET", timeoutMs = 60_000, headers: extraHeaders } = options;
     if (auth && !this.hasApiKey) {

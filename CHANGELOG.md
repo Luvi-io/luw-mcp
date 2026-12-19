@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.32
+
+- `luw_studio_picture`: a picture of a Luw Studio project as Studio draws it, to show or send: a JPEG link on Luw.ai's CDN and the picture itself (up to 4 MB). `quality` is draft 960 × 600, medium 1920 × 1200 (the default), high 2880 × 1800 or ultra 3840 × 2400; `from` a side (the front corner by default, `above` overhead), `room` or `level` looks inside, and `target`, `elevation` and `lighting` (day to night). It is drawn on a server with a graphics card through Luw Studio's API (`POST /api/v1/scenes/{id}/image`) with the user's own key: 1 credit makes 5 new pictures, all sizes alike, and the same view of the same scene asked again is free. Pascal's `view_scene` stays left out: it is the assistant's look at its own work, and this server has no renderer.
+- 119 tools on `/studio`.
+
 ## 0.3.31
 
 - A roof built at 0° stays at 0°. A roof segment that stores a pitch of 0 (a shed used as a level cap, which Luw Studio's assistant makes, or one set to 0 in the inspector) was read with the 40° default: every tool saw a steep roof there, and an edit saved the project that way. The load now fills in the default only where a segment stores no usable pitch (emiralp/luwstudio2#342); a legacy `roofHeight` still becomes its pitch. A project already saved with 40° stays so.
