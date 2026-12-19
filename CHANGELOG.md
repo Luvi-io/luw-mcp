@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.34
+
+- `luw_edit_video` is described as the video editor it is, for any change, not only a previs made real (its title is now "Video edit"). The prompt it asks for says first what Video 1 is now (a grey 3D previs, a phone video of a room, a render), then what it becomes or what changes, naming what each shape or colour really is when that isn't clear, then what stays. An assistant had called a grey previs "a real football match", so the model was never told what it was looking at.
+
 ## 0.3.33
 
 - `luw_edit_video`: Symphony's prices and sizes follow Luw.ai's of 2026-12-19. Symphony makes 720p, 1080p and 4K, no 480p any more (Luw.ai refuses one there before any credit is taken), and costs about 6% more: 10 seconds is 78 credits at 720p, 191 at 1080p and 315 at 4K. Aria is as it was, 480p to 1080p. Nothing else in what is sent changed.

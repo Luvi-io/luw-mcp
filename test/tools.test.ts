@@ -208,6 +208,7 @@ describe("generation", () => {
     const { client } = await connect(fakeLuw().fetch);
     const tool = (await client.listTools()).tools.find((t) => t.name === "luw_edit_video")!;
     expect(tool.description).toContain("symphony 78 at 720p, 191 at 1080p, 315 at 4k");
+    expect(tool.description).toContain("Say what Video 1 is now"); // then what it becomes: a grey previs is not "a real match"
     expect((tool.inputSchema.properties as any).resolution.description).toContain("480p is aria only");
     expect(tool.description).toMatch(/aria \d+ at 480p, \d+ at 720p, \d+ at 1080p;/);
     expect((tool.inputSchema.properties as any).engine.default).toBe("aria");

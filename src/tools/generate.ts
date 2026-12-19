@@ -701,12 +701,16 @@ export function registerGenerateTools(server: Server, deps: Deps) {
   server.registerTool(
     "luw_edit_video",
     {
-      title: "Video to realistic film (Video Edit AI)",
+      title: "Video edit (Video Edit AI)",
       description:
-        "Luw.ai Video Edit AI: remake a video as photorealistic footage that keeps its camera movement, framing, timing and motion — " +
-        "a plain 3D walkthrough or previs (a Luw Studio shot, SketchUp, Blender, Revit) made into a real film. The result runs as long as the video, 4 to 30 seconds. " +
-        'In the prompt call the video "Video 1": say what the place really is, with its materials and light, what moves and how, ' +
-        "and that the camera movement, framing, positions and timing of Video 1 stay. Keep it short and plain, without camera or style words. " +
+        "Luw.ai Video Edit AI: change a video and keep its camera movement, framing, timing and motion. Any change: a 3D walkthrough or previs " +
+        "(a Luw Studio shot, SketchUp, Blender, Revit) made into real footage, other materials, light, season or style, things added or removed. " +
+        "The result runs as long as the video, 4 to 30 seconds. " +
+        // Emir 2026-12-19: an agent wrote "Video 1 is a real football match" for a grey previs. The model is told what it
+        // is looking at first, then what it becomes.
+        'In the prompt call the video "Video 1". Say what Video 1 is now (a grey 3D previs, a phone video of a room, a render), then what it ' +
+        "becomes or what changes, with materials and light, naming what each shape or colour really is when that isn't clear (the red figures " +
+        "are players in red kits), then that the camera movement, framing, positions and timing of Video 1 stay. Keep it short and plain. " +
         `Credits go by the video's length, the resolution and the model, rounded up; for 10 seconds: ${videoEditPrices(10)}. ` +
         "Tell the user the price and let them choose the model and resolution before running it. " +
         "Takes several minutes — expect a processing_url to collect with luw_get_result.",
@@ -715,7 +719,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .string()
           .min(1)
           .describe("The video: an MP4 of 4 to 30 seconds (public https:// link ending in .mp4; the local npx server also accepts a file path)."),
-        prompt: z.string().min(1).max(4000).describe("What the film shows and what stays from Video 1 (see above)."),
+        prompt: z.string().min(1).max(4000).describe("What Video 1 is now, what it becomes or what changes, and what stays (see above)."),
         resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 480p is aria only, 4k is symphony only."),
         // Aria here: Symphony costs several times as much (about 5 to 7 times while Aria is at half price, until
         // 2027-01-14; about 3 after), so the words name no figure: the prices in the description are the live ones.

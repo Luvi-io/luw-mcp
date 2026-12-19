@@ -319,7 +319,7 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors | 2 |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
 | `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image` | 20 (10 with Aria) |
-| `luw_edit_video` | A 3D walkthrough or previs video (4 to 30 s) remade as a realistic film with the same camera and motion; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |
+| `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |
 | `luw_image_to_3d` | Photos to a textured 3D model (GLB) | 3 (8 with Symphony) |
 | `luw_archigpt` | Ask ArchiGPT, an AI architect, a standalone question (accepts images) | 1 per ~3k words |
 | `luw_get_result` | Collect a long-running job (free) | 0 |
