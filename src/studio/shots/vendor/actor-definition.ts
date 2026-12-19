@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/actor-definition.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/actor-definition.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The `luwai:actor` node: a figure in the project's film (Luw Shots, 2026-12-13), a humanoid
 // or a four-legged one (./bodies.ts), plain as an architect's model, drawn in the 3D view and

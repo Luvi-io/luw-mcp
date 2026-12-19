@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/chat/v2/shots-cast.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/chat/v2/shots-cast.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The film's actors (Luw Shots) as the assistant reads them, in the snapshot and in `shots` action
 // "list" (2026-12-15): whatever moves in the film is an actor. A mannequin and one with a skeleton

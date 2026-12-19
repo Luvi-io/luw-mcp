@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/rig.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/rig.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // A person in a shot (Luw Shots' people, 2026-12-13): the body's joints, the ways each one
 // moves (in degrees from standing), the body's measures for a height, and ready-made poses.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.31
+
+- A roof built at 0° stays at 0°. A roof segment that stores a pitch of 0 (a shed used as a level cap, which Luw Studio's assistant makes, or one set to 0 in the inspector) was read with the 40° default: every tool saw a steep roof there, and an edit saved the project that way. The load now fills in the default only where a segment stores no usable pitch (emiralp/luwstudio2#342); a legacy `roofHeight` still becomes its pitch. A project already saved with 40° stays so.
+- `luw_edit_video`: two sentences of its inputs say only what holds. `model` says symphony costs several times the credits (it named a figure that holds only while Aria is at half price), and `aspect_ratio` says that, left out, the model decides the film's shape. No change to what is sent.
+- The vendored editor is Luw Studio's of 2026-12-19. The same 118 tools with the same inputs, and apart from those two sentences the same descriptions; all 201 public Explore scenes read, edit and save exactly as on 0.3.30.
+
 ## 0.3.30
 
 - `luw_edit_video` (Video Edit AI, Luw.ai's `videoedit` of 2026-12-19): a video of 4 to 30 seconds, such as a plain 3D walkthrough, a Luw Studio shot or a previs animation, is made again as realistic footage with the same camera movement, framing, timing and motion, and runs as long. `video` is an https link to an MP4 (the local server also takes a file path) and `prompt` says what the film shows, calling the video "Video 1". `resolution` is 480p, 720p (the default) or 1080p, and 4k with symphony; `sound: false` makes a silent film; `aspect_ratio` sets the shape on symphony; `thumbnail` is the picture of its card in the library. Credits go by the video's own length, which Luw.ai reads from the file: 10 seconds at 720p is 13 credits on aria (26 from 2027-01-14) and 74 on symphony. The tool's description states the prices of the day, the tool runs on aria, and it asks before using symphony. `luw_run_model` lists `videoedit`.
