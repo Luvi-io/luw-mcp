@@ -16,10 +16,11 @@ const ENGINES = ["aria", "symphony"] as const;
 
 // Video Edit AI's price, as Luw.ai charges it (longcake Generation::VIDEOEDIT_ENGINES and Studio's shots/ai-price.ts:
 // change all three). Dollars for a second of the video at each size, over a credit of the MAX plan less 1%; Luw.ai
-// reads the length from the file and rounds the total up. Aria is at half price until 2027-01-14.
+// reads the length from the file and rounds the total up. Aria is at half price until 2027-01-14. Symphony's are
+// its new engine's since 2026-12-19, which makes no 480p.
 const VIDEO_EDIT_USD = {
   aria: { "480p": 0.1, "720p": 0.2, "1080p": 0.4 },
-  symphony: { "480p": 0.26378, "720p": 0.56583, "1080p": 1.39282, "4k": 2.27064 },
+  symphony: { "720p": 0.6012, "1080p": 1.47241, "4k": 2.42723 },
 } as const;
 const VIDEO_EDIT_CREDIT_USD = (39 / 500) * 0.99;
 const VIDEO_EDIT_ARIA_HALF_UNTIL = Date.UTC(2027, 0, 14);
@@ -715,7 +716,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .min(1)
           .describe("The video: an MP4 of 4 to 30 seconds (public https:// link ending in .mp4; the local npx server also accepts a file path)."),
         prompt: z.string().min(1).max(4000).describe("What the film shows and what stays from Video 1 (see above)."),
-        resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 4k is symphony only."),
+        resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 480p is aria only, 4k is symphony only."),
         // Aria here: Symphony costs several times as much (about 5 to 7 times while Aria is at half price, until
         // 2027-01-14; about 3 after), so the words name no figure: the prices in the description are the live ones.
         engine: engineField(

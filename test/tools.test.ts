@@ -198,16 +198,17 @@ describe("generation", () => {
     };
     expect(table("aria", promo)).toEqual({ "480p": [3, 4, 7, 10, 20], "720p": [6, 8, 13, 20, 39], "1080p": [11, 16, 26, 39, 78] });
     expect(table("aria", Date.UTC(2027, 0, 14))).toEqual({ "480p": [6, 8, 13, 20, 39], "720p": [11, 16, 26, 39, 78], "1080p": [21, 32, 52, 78, 156] });
+    // Symphony's from 2026-12-19, on its new engine: no 480p.
     expect(table("symphony", promo)).toEqual({
-      "480p": [14, 21, 35, 52, 103],
-      "720p": [30, 44, 74, 110, 220],
-      "1080p": [73, 109, 181, 271, 542],
-      "4k": [118, 177, 295, 442, 883],
+      "720p": [32, 47, 78, 117, 234],
+      "1080p": [77, 115, 191, 287, 573],
+      "4k": [126, 189, 315, 472, 943],
     });
 
     const { client } = await connect(fakeLuw().fetch);
     const tool = (await client.listTools()).tools.find((t) => t.name === "luw_edit_video")!;
-    expect(tool.description).toContain("symphony 35 at 480p, 74 at 720p, 181 at 1080p, 295 at 4k");
+    expect(tool.description).toContain("symphony 78 at 720p, 191 at 1080p, 315 at 4k");
+    expect((tool.inputSchema.properties as any).resolution.description).toContain("480p is aria only");
     expect(tool.description).toMatch(/aria \d+ at 480p, \d+ at 720p, \d+ at 1080p;/);
     expect((tool.inputSchema.properties as any).engine.default).toBe("aria");
   });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.33
+
+- `luw_edit_video`: Symphony's prices and sizes follow Luw.ai's of 2026-12-19. Symphony makes 720p, 1080p and 4K, no 480p any more (Luw.ai refuses one there before any credit is taken), and costs about 6% more: 10 seconds is 78 credits at 720p, 191 at 1080p and 315 at 4K. Aria is as it was, 480p to 1080p. Nothing else in what is sent changed.
+
 ## 0.3.32
 
 - `luw_studio_picture`: a picture of a Luw Studio project as Studio draws it, to show or send: a JPEG link on Luw.ai's CDN and the picture itself (up to 4 MB). `quality` is draft 960 × 600, medium 1920 × 1200 (the default), high 2880 × 1800 or ultra 3840 × 2400; `from` a side (the front corner by default, `above` overhead), `room` or `level` looks inside, and `target`, `elevation` and `lighting` (day to night). It is drawn on a server with a graphics card through Luw Studio's API (`POST /api/v1/scenes/{id}/image`) with the user's own key: 1 credit makes 5 new pictures, all sizes alike, and the same view of the same scene asked again is free. Pascal's `view_scene` stays left out: it is the assistant's look at its own work, and this server has no renderer.

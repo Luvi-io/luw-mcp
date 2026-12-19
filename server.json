@@ -15,13 +15,13 @@
     "url": "https://github.com/Luvi-io/luw-mcp",
     "source": "github"
   },
-  "version": "0.3.32",
+  "version": "0.3.33",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@luw-ai/mcp",
-      "version": "0.3.32",
+      "version": "0.3.33",
       "transport": {
         "type": "stdio"
       },
