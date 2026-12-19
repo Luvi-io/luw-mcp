@@ -716,17 +716,18 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .describe("The video: an MP4 of 4 to 30 seconds (public https:// link ending in .mp4; the local npx server also accepts a file path)."),
         prompt: z.string().min(1).max(4000).describe("What the film shows and what stays from Video 1 (see above)."),
         resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 4k is symphony only."),
-        // Aria here: Symphony costs about five times as much.
+        // Aria here: Symphony costs several times as much (about 5 to 7 times while Aria is at half price, until
+        // 2027-01-14; about 3 after), so the words name no figure: the prices in the description are the live ones.
         engine: engineField(
           "aria",
-          "Luw.ai model: aria (the default) or symphony (the higher quality, about five times the credits). " +
+          "Luw.ai model: aria (the default) or symphony (the higher quality, several times the credits). " +
             "Use symphony only when the user chose it in this conversation; otherwise ask them first, with both prices.",
         ),
         sound: z.boolean().optional().describe("false for a silent film. Default: with sound, at no extra cost."),
         aspect_ratio: z
           .enum(["16:9", "9:16", "1:1", "21:9", "4:5"])
           .optional()
-          .describe("symphony only: the film's shape (4:5 comes out 3:4). Left out, it keeps the video's."),
+          .describe("symphony only: the film's shape (4:5 comes out 3:4). Left out, the model decides."),
         thumbnail: imageInput("Optional picture for the film's card in the user's Luw.ai library").optional(),
       },
       annotations: { title: "Video edit", ...GENERATE },
