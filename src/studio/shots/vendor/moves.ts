@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/moves.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/moves.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // A character's moves at one second of the film's action (Luw Shots, 2026-12-15). A person with a
 // rigged model (luwai:actor `model`) plays the moves baked into it from the `clip` keys of its

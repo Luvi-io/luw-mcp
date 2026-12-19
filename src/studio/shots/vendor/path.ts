@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 86a8baaa7, apps/editor/luw/shots/path.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/path.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // Shots (Luw's camera paths): where the camera is at any moment of a shot. Pure,
 // so it can be tested and run the same in the editor, the /render page and an
