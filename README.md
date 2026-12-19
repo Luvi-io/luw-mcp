@@ -297,7 +297,7 @@ Then ask: *"Render this viewport with Luw, golden hour. Capture the view, upload
 
 Built-in prompts show up as slash commands or prompt templates in your client: `model`, `redesign_room`, `stage_empty_room`, `sketch_to_render`, `product_shot`.
 
-Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` runs on Aria and asks before using Symphony, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
+Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` and `luw_edit_video` run on Aria and ask before using Symphony, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
 
 ## Tools
 
@@ -319,6 +319,7 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors | 2 |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
 | `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image` | 20 (10 with Aria) |
+| `luw_edit_video` | A 3D walkthrough or previs video (4 to 30 s) remade as a realistic film with the same camera and motion; 480p to 1080p, 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 74 with Symphony |
 | `luw_image_to_3d` | Photos to a textured 3D model (GLB) | 3 (8 with Symphony) |
 | `luw_archigpt` | Ask ArchiGPT, an AI architect, a standalone question (accepts images) | 1 per ~3k words |
 | `luw_get_result` | Collect a long-running job (free) | 0 |

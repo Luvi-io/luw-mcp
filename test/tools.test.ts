@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig, parseToolsets } from "../src/config.js";
+import { videoEditCredits } from "../src/tools/generate.js";
 import { connect, fakeLuw, processing, textOf } from "./helpers.js";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -11,7 +12,7 @@ describe("tool registry", () => {
   it("exposes everything except team by default", async () => {
     const { client } = await connect(fakeLuw().fetch);
     const names = (await client.listTools()).tools.map((t) => t.name);
-    expect(names).toHaveLength(24);
+    expect(names).toHaveLength(25);
     expect(names).toContain("luw_interior_design");
     expect(names).not.toContain("luw_team");
     expect(names.every((n) => /^luw_[a-z0-9_]+$/.test(n))).toBe(true);
@@ -36,6 +37,7 @@ describe("tool registry", () => {
     expect(toolFor("Fluw AI")).toEqual(["luw_generate_image"]);
     expect(toolFor("Pattern AI")).toEqual(["luw_generate_pattern"]);
     expect(toolFor("Video AI")).toEqual(["luw_generate_video"]);
+    expect(toolFor("Video Edit AI")).toEqual(["luw_edit_video"]);
     expect(toolFor("3DGen AI")).toEqual(["luw_image_to_3d"]);
     expect(toolFor("ArchiGPT")).toEqual(["luw_archigpt"]);
   });
@@ -140,6 +142,74 @@ describe("generation", () => {
     const done = await call("luw_get_result", { processing_url: "vid_9", wait: false });
     expect(done.structuredContent).toMatchObject({ status: "completed", outputs: ["https://cdn.test/v.mp4"] });
     expect(luw.generates()).toHaveLength(1);
+  });
+
+  it("sends Video Edit AI's video, size and sound as Luw.ai reads them, on Aria unless Symphony is picked", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => processing("file-7-1-1766000000-123", 0));
+    const { call } = await connect(luw.fetch, { waitTimeoutSeconds: 0 });
+    const video = "https://example.com/walk.mp4";
+
+    const pending = await call("luw_edit_video", { video, prompt: "Make Video 1 real" });
+    expect(pending.isError).toBeFalsy();
+    expect(pending.structuredContent).toMatchObject({ status: "processing", processing_urls: ["file-7-1-1766000000-123"] });
+    expect(textOf(pending)).toMatch(/luw_get_result/);
+    await call("luw_edit_video", {
+      video,
+      prompt: "Make Video 1 real",
+      engine: "symphony",
+      resolution: "4k",
+      sound: false,
+      aspect_ratio: "9:16",
+      thumbnail: "https://example.com/first-frame.jpg",
+    });
+    await call("luw_edit_video", { video, prompt: "Make Video 1 real", sound: true, resolution: "480p" });
+
+    expect(luw.generates()[0]!.json).toEqual({ model: "videoedit", video_url: video, prompt: "Make Video 1 real" });
+    expect(luw.generates()[1]!.json).toEqual({
+      model: "videoedit",
+      video_url: video,
+      prompt: "Make Video 1 real",
+      luwmodel: "symphony-3",
+      resolution: "4k",
+      audio: "0",
+      aspect_ratio: "9:16",
+      thumbnail: "https://example.com/first-frame.jpg",
+    });
+    expect(luw.generates()[2]!.json).toEqual({ model: "videoedit", video_url: video, prompt: "Make Video 1 real", resolution: "480p" });
+  });
+
+  it("refuses Video Edit AI without a video or a prompt before anything is sent", async () => {
+    const luw = fakeLuw();
+    const { call } = await connect(luw.fetch);
+    expect((await call("luw_edit_video", { prompt: "Make Video 1 real" })).isError).toBe(true);
+    expect((await call("luw_edit_video", { video: "https://example.com/walk.mp4" })).isError).toBe(true);
+    expect((await call("luw_edit_video", { video: "https://example.com/walk.mp4", prompt: "x", resolution: "8k" })).isError).toBe(true);
+    expect(luw.calls).toHaveLength(0);
+  });
+
+  it("prices Video Edit AI as Luw.ai charges it, and says the price in the tool's description", async () => {
+    // The owner's table of 2026-12-19 for 4, 6, 10, 15 and 30 seconds (longcake's fal_file_models_e2e.rb holds the same).
+    const lengths = [4, 6, 10, 15, 30];
+    const promo = Date.UTC(2027, 0, 13, 23, 59);
+    const table = (engine: "aria" | "symphony", at: number) => {
+      const rows: Record<string, number[]> = {};
+      for (const seconds of lengths) for (const [size, credits] of Object.entries(videoEditCredits(engine, seconds, at))) (rows[size] ??= []).push(credits);
+      return rows;
+    };
+    expect(table("aria", promo)).toEqual({ "480p": [3, 4, 7, 10, 20], "720p": [6, 8, 13, 20, 39], "1080p": [11, 16, 26, 39, 78] });
+    expect(table("aria", Date.UTC(2027, 0, 14))).toEqual({ "480p": [6, 8, 13, 20, 39], "720p": [11, 16, 26, 39, 78], "1080p": [21, 32, 52, 78, 156] });
+    expect(table("symphony", promo)).toEqual({
+      "480p": [14, 21, 35, 52, 103],
+      "720p": [30, 44, 74, 110, 220],
+      "1080p": [73, 109, 181, 271, 542],
+      "4k": [118, 177, 295, 442, 883],
+    });
+
+    const { client } = await connect(fakeLuw().fetch);
+    const tool = (await client.listTools()).tools.find((t) => t.name === "luw_edit_video")!;
+    expect(tool.description).toContain("symphony 35 at 480p, 74 at 720p, 181 at 1080p, 295 at 4k");
+    expect(tool.description).toMatch(/aria \d+ at 480p, \d+ at 720p, \d+ at 1080p;/);
+    expect((tool.inputSchema.properties as any).engine.default).toBe("aria");
   });
 
   it("sends Video AI's end_image only when one is given", async () => {
@@ -267,10 +337,12 @@ describe("generation", () => {
 
   it("offers 4K only where the luw.ai form has the switch", async () => {
     // Render, Interior, Exterior, Magic Prompt and Photo Enhance have it; Landscape, for one, has no 4K switch on luw.ai.
+    // Video Edit AI's resolution is a video's (480p to 4k), its own list.
     const { client } = await connect(fakeLuw().fetch);
     const tools = (await client.listTools()).tools;
     const with4k = tools.filter((t) => (t.inputSchema.properties as any)?.resolution).map((t) => t.name);
-    expect(with4k.sort()).toEqual(["luw_edit_image", "luw_exterior_design", "luw_interior_design", "luw_render", "luw_upscale_image"]);
+    expect(with4k.sort()).toEqual(["luw_edit_image", "luw_edit_video", "luw_exterior_design", "luw_interior_design", "luw_render", "luw_upscale_image"]);
+    expect((tools.find((t) => t.name === "luw_edit_video")!.inputSchema.properties as any).resolution.enum).toEqual(["480p", "720p", "1080p", "4k"]);
   });
 
   it("runs on Symphony unless Aria is picked, 3DGen on Aria, and sends no model to tools that have none", async () => {
@@ -294,6 +366,7 @@ describe("generation", () => {
     expect(withEngine.map((t) => t.name).sort()).toEqual([
       "luw_background",
       "luw_edit_image",
+      "luw_edit_video",
       "luw_exterior_design",
       "luw_generate_pattern",
       "luw_generate_video",
@@ -308,7 +381,7 @@ describe("generation", () => {
       const engine = (t.inputSchema.properties as any).engine;
       expect(engine.enum).toEqual(["aria", "symphony"]);
       // Aria where the luw.ai form opens on Aria.
-      expect(engine.default).toBe(["luw_image_to_3d", "luw_upscale_image", "luw_vectorize_image"].includes(t.name) ? "aria" : "symphony");
+      expect(engine.default).toBe(["luw_edit_video", "luw_image_to_3d", "luw_upscale_image", "luw_vectorize_image"].includes(t.name) ? "aria" : "symphony");
       expect(t.inputSchema.required ?? []).not.toContain("engine");
     }
   });
@@ -800,7 +873,7 @@ describe("other tools", () => {
     const { client } = await connect(fakeLuw().fetch, { mode: "remote" });
     const names = (await client.listTools()).tools.map((t) => t.name);
     for (const name of ["luw_run_model", "luw_personas", "luw_projects"]) expect(names).not.toContain(name);
-    expect(names).toHaveLength(22);
+    expect(names).toHaveLength(23);
   });
 });
 

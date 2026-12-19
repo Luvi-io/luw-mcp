@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.30
+
+- `luw_edit_video` (Video Edit AI, Luw.ai's `videoedit` of 2026-12-19): a video of 4 to 30 seconds, such as a plain 3D walkthrough, a Luw Studio shot or a previs animation, is made again as realistic footage with the same camera movement, framing, timing and motion, and runs as long. `video` is an https link to an MP4 (the local server also takes a file path) and `prompt` says what the film shows, calling the video "Video 1". `resolution` is 480p, 720p (the default) or 1080p, and 4k with symphony; `sound: false` makes a silent film; `aspect_ratio` sets the shape on symphony; `thumbnail` is the picture of its card in the library. Credits go by the video's own length, which Luw.ai reads from the file: 10 seconds at 720p is 13 credits on aria (26 from 2027-01-14) and 74 on symphony. The tool's description states the prices of the day, the tool runs on aria, and it asks before using symphony. `luw_run_model` lists `videoedit`.
+- 23 tools on the hosted `/mcp`, 118 on `/studio`; the design tools of the engine entry are 20.
+
 ## 0.3.29
 
 - A project whose saved scene holds a parent loop (one piece inside another that is inside the first, which only a scene written by hand holds) no longer stalls the server. Such a loop survived the load when the site sat in it or the scene listed no top node, and then `duplicate_node` and `create_shot`'s room camera walked it forever, holding up every call behind them. The load now puts a looped site back on top, keeping everything under it, and leaves out what else still loops (Luw Studio's change of 2026-12-18, emiralp/luwstudio2#332, in the vendored core package).

@@ -14,6 +14,27 @@ const imageInput = (what: string) => z.string().min(1).describe(`${what} (${IMAG
 
 const ENGINES = ["aria", "symphony"] as const;
 
+// Video Edit AI's price, as Luw.ai charges it (longcake Generation::VIDEOEDIT_ENGINES and Studio's shots/ai-price.ts:
+// change all three). Dollars for a second of the video at each size, over a credit of the MAX plan less 1%; Luw.ai
+// reads the length from the file and rounds the total up. Aria is at half price until 2027-01-14.
+const VIDEO_EDIT_USD = {
+  aria: { "480p": 0.1, "720p": 0.2, "1080p": 0.4 },
+  symphony: { "480p": 0.26378, "720p": 0.56583, "1080p": 1.39282, "4k": 2.27064 },
+} as const;
+const VIDEO_EDIT_CREDIT_USD = (39 / 500) * 0.99;
+const VIDEO_EDIT_ARIA_HALF_UNTIL = Date.UTC(2027, 0, 14);
+
+/** Video Edit AI's credits for a video of `seconds` at each size the model makes. */
+export function videoEditCredits(engine: (typeof ENGINES)[number], seconds: number, now = Date.now()): Record<string, number> {
+  const half = engine === "aria" && now < VIDEO_EDIT_ARIA_HALF_UNTIL ? 2 : 1;
+  return Object.fromEntries(
+    Object.entries(VIDEO_EDIT_USD[engine]).map(([size, usd]) => [size, Math.ceil(Number(((usd / half) * seconds / VIDEO_EDIT_CREDIT_USD).toFixed(4)))]),
+  );
+}
+
+const videoEditPrices = (seconds: number) =>
+  ENGINES.map((engine) => `${engine} ${Object.entries(videoEditCredits(engine, seconds)).map(([size, credits]) => `${credits} at ${size}`).join(", ")}`).join("; ");
+
 /**
  * A tool's model setting. Left out, it is `fallback`, which the schema lists as the default; common() sends symphony
  * as luwmodel symphony-3 and aria as no luwmodel (Luw.ai's Aria). "nano-banana-2" was once listed on Magic Prompt;
@@ -677,6 +698,58 @@ export function registerGenerateTools(server: Server, deps: Deps) {
   );
 
   server.registerTool(
+    "luw_edit_video",
+    {
+      title: "Video to realistic film (Video Edit AI)",
+      description:
+        "Luw.ai Video Edit AI: remake a video as photorealistic footage that keeps its camera movement, framing, timing and motion — " +
+        "a plain 3D walkthrough or previs (a Luw Studio shot, SketchUp, Blender, Revit) made into a real film. The result runs as long as the video, 4 to 30 seconds. " +
+        'In the prompt call the video "Video 1": say what the place really is, with its materials and light, what moves and how, ' +
+        "and that the camera movement, framing, positions and timing of Video 1 stay. Keep it short and plain, without camera or style words. " +
+        `Credits go by the video's length, the resolution and the model, rounded up; for 10 seconds: ${videoEditPrices(10)}. ` +
+        "Tell the user the price and let them choose the model and resolution before running it. " +
+        "Takes several minutes — expect a processing_url to collect with luw_get_result.",
+      inputSchema: {
+        video: z
+          .string()
+          .min(1)
+          .describe("The video: an MP4 of 4 to 30 seconds (public https:// link ending in .mp4; the local npx server also accepts a file path)."),
+        prompt: z.string().min(1).max(4000).describe("What the film shows and what stays from Video 1 (see above)."),
+        resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 4k is symphony only."),
+        // Aria here: Symphony costs about five times as much.
+        engine: engineField(
+          "aria",
+          "Luw.ai model: aria (the default) or symphony (the higher quality, about five times the credits). " +
+            "Use symphony only when the user chose it in this conversation; otherwise ask them first, with both prices.",
+        ),
+        sound: z.boolean().optional().describe("false for a silent film. Default: with sound, at no extra cost."),
+        aspect_ratio: z
+          .enum(["16:9", "9:16", "1:1", "21:9", "4:5"])
+          .optional()
+          .describe("symphony only: the film's shape (4:5 comes out 3:4). Left out, it keeps the video's."),
+        thumbnail: imageInput("Optional picture for the film's card in the user's Luw.ai library").optional(),
+      },
+      annotations: { title: "Video edit", ...GENERATE },
+    },
+    handler(deps, async (a, ctx) => {
+      const [video_url, thumbnail] = await Promise.all([
+        ctx.files.resolve(a.video, { signal: ctx.signal }),
+        ctx.files.resolveOptional(a.thumbnail, { signal: ctx.signal }),
+      ]);
+      return generate(ctx, "Video Edit AI", {
+        model: "videoedit",
+        video_url,
+        ...common({ prompt: a.prompt, engine: a.engine }),
+        resolution: a.resolution,
+        // Luw.ai's switch: audio "0" is silent, anything else has sound.
+        audio: a.sound === false ? "0" : undefined,
+        aspect_ratio: a.aspect_ratio,
+        thumbnail,
+      });
+    }),
+  );
+
+  server.registerTool(
     "luw_image_to_3d",
     {
       title: "Image to 3D model (3DGen AI)",
@@ -737,5 +810,6 @@ export const GENERATE_TOOL_NAMES = [
   "luw_generate_image",
   "luw_generate_pattern",
   "luw_generate_video",
+  "luw_edit_video",
   "luw_image_to_3d",
 ];

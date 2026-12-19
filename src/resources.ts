@@ -30,7 +30,7 @@ const HISTORY_RESULTS = 10;
 const APP_SECTIONS: Partial<Record<(typeof HISTORY_APPS)[number], string[]>> = {
   ChangeBG: ["changebg", "removebg"],
   Fluw: ["fluw", "fluwvector"],
-  Video: ["video", "motion"],
+  Video: ["video", "motion", "videoedit"],
 };
 const PROJECT_MEDIA = 200;
 
