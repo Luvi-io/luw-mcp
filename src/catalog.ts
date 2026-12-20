@@ -124,5 +124,6 @@ export const MODEL_IDS = [
   "removebg",
   "video",
   "videoedit",
+  "videoenhance",
   "3dgen",
 ];

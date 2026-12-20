@@ -147,15 +147,23 @@ export function registerCoreTools(server: Server, deps: Deps) {
       description:
         "Look up valid values for other Luw.ai tools: design_styles (styles param), interior_types (room_type), exterior_types (building_type), " +
         "video_styles (camera_motion), video_models (luw_generate_video's credits for each engine, resolution and duration), " +
+        "video_enhance_models (luw_enhance_video's credits for each engine, resolution and 60 fps; with video_url, that video's own), " +
         "materials (Magic Wand material_image catalog), professions (persona profession). Free.",
       inputSchema: {
         kind: z.enum(OPTION_KINDS),
         search: z.string().optional().describe("Case-insensitive filter on names/descriptions."),
         details: z.boolean().optional().describe("Include descriptions and preview image URLs (longer output)."),
+        video_url: z
+          .string()
+          .regex(/^https?:\/\//i, "Give the video's public https:// link.")
+          .optional()
+          .describe(
+            "Only with kind video_enhance_models: the video's public https:// link (.mp4), for its own credits instead of an example video's. Needs the user's Luw.ai sign-in or key.",
+          ),
       },
       annotations: { title: "List options", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
-    handler(deps, (a, ctx) => listOptions(ctx, a.kind, a.search, a.details)),
+    handler(deps, (a, ctx) => listOptions(ctx, a.kind, a.search, a.details, a.video_url)),
   );
 
   // A raw-parameter executor is local-only: app directories (ChatGPT, Claude) list the hosted server
@@ -191,11 +199,11 @@ export function registerCoreTools(server: Server, deps: Deps) {
   );
 }
 
-export const OPTION_KINDS = ["design_styles", "interior_types", "exterior_types", "video_styles", "video_models", "materials", "professions"] as const;
+export const OPTION_KINDS = ["design_styles", "interior_types", "exterior_types", "video_styles", "video_models", "video_enhance_models", "materials", "professions"] as const;
 export type OptionKind = (typeof OPTION_KINDS)[number];
 
 /** Valid values for other tools' parameters; shared by luw_list_options and the luw://catalog resources. */
-export async function listOptions(ctx: Pick<ToolContext, "client" | "signal">, kind: OptionKind, search?: string, details?: boolean) {
+export async function listOptions(ctx: Pick<ToolContext, "client" | "signal">, kind: OptionKind, search?: string, details?: boolean, videoUrl?: string) {
   const query = search?.trim().toLowerCase();
   const match = (...fields: unknown[]) => !query || fields.some((x) => typeof x === "string" && x.toLowerCase().includes(query));
 
@@ -232,6 +240,51 @@ export async function listOptions(ctx: Pick<ToolContext, "client" | "signal">, k
       const d = body.defaults;
       const usual = d ? ` Left out, duration is ${d.duration} seconds and resolution ${d.resolution}.` : "";
       return text([`Credits for one video (seconds = credits), by engine and resolution.${usual}`, ...lines].join("\n"), { defaults: d, items: list });
+    }
+    case "video_enhance_models": {
+      // Video Enhance AI's prices, Luw.ai's own table as well. Without a video it gives an example video's credits and
+      // needs no key; with one, that video's own, read as the user. A size an engine can't make for that video is
+      // missing from its credits, with Luw.ai's reason in refused.
+      const body = await ctx.client.request<{
+        defaults?: { resolution?: string };
+        seconds?: number[];
+        video?: { seconds?: number; width?: number; height?: number; fps?: number; example?: boolean };
+        engines?: {
+          name: string;
+          fps?: number[];
+          sharpness?: number[] | null;
+          credits: Record<string, number>;
+          credits_60fps?: Record<string, number>;
+          refused?: Record<string, string>;
+        }[];
+      }>("GET", "/video_enhance_models", { query: { video_url: videoUrl }, auth: Boolean(videoUrl), signal: ctx.signal });
+      const list = (body.engines ?? [])
+        .filter((e) => match(e.name))
+        .map(({ name, fps, sharpness, credits, credits_60fps, refused }) => ({ name, fps, sharpness, credits, credits_60fps, refused }));
+      if (!list.length) return text("No matches.", { items: [] });
+      const sizes = (credits: Record<string, number>) => Object.entries(credits).map(([size, c]) => `${size} = ${c}`).join(", ");
+      const lines = list.map((e) => {
+        const parts = [
+          sizes(e.credits),
+          e.credits_60fps && `at 60 fps ${sizes(e.credits_60fps)}`,
+          e.sharpness && `sharpness ${e.sharpness.join(" to ")}`,
+          ...Object.entries(e.refused ?? {}).map(([size, why]) => `no ${size}: ${why}`),
+        ];
+        return `${e.name}: ${parts.filter(Boolean).join("; ")}`;
+      });
+      const v = body.video;
+      const clip = v ? ` (${v.seconds} seconds, ${v.width}×${v.height} at ${v.fps} fps)` : "";
+      const head = videoUrl
+        ? `Credits to enhance this video${clip}, by engine and resolution.`
+        : `Credits to enhance an example video${clip}, by engine and resolution. They go by the video's length, frame rate and the size asked: give video_url for a video's own.`;
+      const range = body.seconds ? ` Videos of ${body.seconds.join(" to ")} seconds.` : "";
+      const usual = body.defaults?.resolution ? ` Left out, resolution is ${body.defaults.resolution}.` : "";
+      return text([`${head}${range}${usual}`, ...lines].join("\n"), {
+        defaults: body.defaults,
+        seconds: body.seconds,
+        video: v,
+        items: list,
+      });
     }
     case "materials": {
       const body = await ctx.client.request<{ materials?: Params[] }>("GET", "/materials", { auth: ctx.client.hasApiKey, signal: ctx.signal });

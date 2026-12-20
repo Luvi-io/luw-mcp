@@ -19,6 +19,7 @@ const CATALOG_TITLES: Record<OptionKind, string> = {
   exterior_types: "Building types",
   video_styles: "Video camera motions",
   video_models: "Video models and their credits",
+  video_enhance_models: "Video Enhance models and their credits",
   materials: "Materials",
   professions: "Persona professions",
 };
@@ -31,7 +32,7 @@ const HISTORY_RESULTS = 10;
 const APP_SECTIONS: Partial<Record<(typeof HISTORY_APPS)[number], string[]>> = {
   ChangeBG: ["changebg", "removebg"],
   Fluw: ["fluw", "fluwvector"],
-  Video: ["video", "motion", "videoedit"],
+  Video: ["video", "motion", "videoedit", "videoenhance"],
 };
 const PROJECT_MEDIA = 200;
 
@@ -85,7 +86,7 @@ export function registerResources(server: Server, deps: Deps, guide: { instructi
       {
         title: "Luw.ai catalogs",
         description:
-          "Valid design styles, room and building types, video camera motions, materials and persona professions, with previews, and the video models with their credits.",
+          "Valid design styles, room and building types, video camera motions, materials and persona professions, with previews, and the video and Video Enhance models with their credits.",
         mimeType: "text/plain",
       },
       async (uri, { kind }, extra) => {

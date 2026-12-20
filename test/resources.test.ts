@@ -163,6 +163,24 @@ describe("resources", () => {
     expect(await read(client, "luw://catalog/video_models")).toContain("symphony, 4 to 15 seconds:\n  1080p: 8 s = 20");
   });
 
+  it("serves Video Enhance AI's models and an example video's credits as a catalog, from Luw.ai's table", async () => {
+    const luw = fakeLuw()
+      .on("GET", "/boards", () => ({ status: true, boards: [] }))
+      .on("GET", "/video_enhance_models", (req) => {
+        expect(req.headers.has("authorization")).toBe(false);
+        return {
+          defaults: { resolution: "4k" },
+          video: { seconds: 10, width: 1280, height: 720, fps: 30, example: true },
+          engines: [{ name: "symphony", luwmodel: "symphony-1", fps: [], sharpness: null, credits: { "1080p": 9, "4k": 33 }, refused: {} }],
+        };
+      });
+    const { client } = await connect(luw.fetch);
+    expect(await uris(client)).toContain("luw://catalog/video_enhance_models");
+    const text = await read(client, "luw://catalog/video_enhance_models");
+    expect(text).toContain("an example video (10 seconds, 1280×720 at 30 fps)");
+    expect(text).toContain("\nsymphony: 1080p = 9, 4k = 33");
+  });
+
   it("guides through every registered tool, costs included", async () => {
     const { client } = await connect(fakeLuw().fetch);
     const text = await read(client, "luw://guide");

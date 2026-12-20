@@ -789,6 +789,66 @@ export function registerGenerateTools(server: Server, deps: Deps) {
     }),
   );
 
+  // Video Enhance AI, Luw.ai's videoenhance (the owner, 2026-12-20). Its prices are Luw.ai's own table, read when
+  // asked (luw_list_options kind="video_enhance_models"): no price and no price rule is kept in this repo. Which
+  // engine takes 60 fps or a sharpness is Luw.ai's rule too: it refuses the rest before any credit is taken.
+  server.registerTool(
+    "luw_enhance_video",
+    {
+      title: "Enhance a video (Video Enhance AI)",
+      description:
+        "Luw.ai Video Enhance AI: make a video sharper and larger, at 1080p or 4K, keeping what it shows, its motion and its length: " +
+        "a phone video of a room, a soft or old clip, a render or a video another tool made. 60 fps adds frames for smoother motion. " +
+        "Videos of 1 to 60 seconds; the result runs as long. " +
+        "Credits go by the video's length, its frame rate, the size asked and the engine: " +
+        'luw_list_options kind="video_enhance_models" lists them for an example video, and with video_url for this video exactly. ' +
+        "Tell the user the price before running it. " +
+        "Takes several minutes — expect a processing_url to collect with luw_get_result.",
+      inputSchema: {
+        video_url: z
+          .string()
+          .min(1)
+          .describe("The video: an MP4 of 1 to 60 seconds (public https:// link ending in .mp4; the local npx server also accepts a file path)."),
+        engine: engineField(
+          "symphony",
+          "Luw.ai model: symphony (the default: rebuilds fine detail so it looks natural), aria (faithful: adds nothing that isn't there; the fewest credits) or " +
+            "orpheus (the strongest detail rebuild, for the most credits). " +
+            "If the user picked a model earlier in this conversation, use that one. " +
+            'Use orpheus only when the user chose it in this conversation; otherwise ask them first, with its price from luw_list_options kind="video_enhance_models".',
+          [...ENGINES, "orpheus"],
+        ),
+        resolution: z.enum(["1080p", "4k"]).optional().describe("Output size: 1080p or 4k (the default)."),
+        fps: z
+          .literal(60)
+          .optional()
+          .describe(
+            "60 for smoother motion: frames are added between the video's own. aria and orpheus only (symphony refuses it), for more credits. " +
+              "Left out, the video keeps its frame rate.",
+          ),
+        sharpness: z
+          .number()
+          .int()
+          .min(1)
+          .max(5)
+          .optional()
+          .describe("orpheus only: 1 (softest, most natural) to 5 (sharpest). Left out, the engine's own."),
+      },
+      annotations: { title: "Enhance video", ...GENERATE },
+    },
+    handler(deps, async (a, ctx) =>
+      generate(ctx, "Video Enhance AI", {
+        model: "videoenhance",
+        video_url: await ctx.files.resolve(a.video_url, { signal: ctx.signal }),
+        // Aria is no luwmodel. Video Enhance AI's models are symphony-1 and orpheus-1, not the image tools' symphony-3.
+        luwmodel: a.engine === "symphony" ? "symphony-1" : a.engine === "orpheus" ? "orpheus-1" : undefined,
+        // Each sent only when given: left out, Luw.ai makes 4k at the video's own frame rate.
+        resolution: a.resolution,
+        fps: a.fps,
+        sharpness: a.sharpness,
+      }),
+    ),
+  );
+
   server.registerTool(
     "luw_image_to_3d",
     {
@@ -851,5 +911,6 @@ export const GENERATE_TOOL_NAMES = [
   "luw_generate_pattern",
   "luw_generate_video",
   "luw_edit_video",
+  "luw_enhance_video",
   "luw_image_to_3d",
 ];
