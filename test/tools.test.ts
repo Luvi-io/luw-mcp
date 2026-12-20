@@ -224,6 +224,76 @@ describe("generation", () => {
     expect(luw.generates()[1]!.json).not.toHaveProperty("end_image");
   });
 
+  it("sends Video AI's usual request byte for byte as before Orpheus, a length and a size", async () => {
+    // What 0.3.34 sent. Luw.ai makes 8 seconds at 1080p from it, as it always did.
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/v.mp4" }));
+    const { call } = await connect(luw.fetch);
+    const image = "https://example.com/r.jpg";
+    await call("luw_generate_video", { image });
+    await call("luw_generate_video", { image, engine: "symphony", prompt: "slow push in", camera_motion: "Flythrough Cinematic", end_image: "https://example.com/after.jpg" });
+    await call("luw_generate_video", { image, engine: "aria" });
+    expect(luw.generates().map((g) => JSON.stringify(g.json))).toEqual([
+      '{"model":"video","image":"https://example.com/r.jpg","luwmodel":"symphony-3"}',
+      '{"model":"video","image":"https://example.com/r.jpg","end_image":"https://example.com/after.jpg","prompt":"slow push in","styles":"Flythrough Cinematic","luwmodel":"symphony-3"}',
+      '{"model":"video","image":"https://example.com/r.jpg"}',
+    ]);
+  });
+
+  it("sends Video AI's orpheus as orpheus-1, and a duration and a resolution only when given", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/v.mp4" }));
+    const { call } = await connect(luw.fetch);
+    const image = "https://example.com/r.jpg";
+    await call("luw_generate_video", { image, engine: "orpheus" });
+    await call("luw_generate_video", { image, engine: "orpheus", duration: 30, resolution: "4k" });
+    await call("luw_generate_video", { image, engine: "aria", duration: 4, resolution: "480p" });
+    await call("luw_generate_video", { image, duration: 12 });
+    await call("luw_generate_video", { image, resolution: "720p" });
+    expect(luw.generates().map((g) => g.json)).toEqual([
+      { model: "video", image, luwmodel: "orpheus-1" },
+      // A video's 4k is its resolution, never the image tools' uhd switch.
+      { model: "video", image, luwmodel: "orpheus-1", duration: 30, resolution: "4k" },
+      { model: "video", image, duration: 4, resolution: "480p" },
+      { model: "video", image, luwmodel: "symphony-3", duration: 12 },
+      { model: "video", image, luwmodel: "symphony-3", resolution: "720p" },
+    ]);
+  });
+
+  it("offers Video AI's three models, a length and a size, and points to Luw.ai's table for their prices", async () => {
+    const luw = fakeLuw();
+    const { client, call } = await connect(luw.fetch);
+    const tool = (await client.listTools()).tools.find((t) => t.name === "luw_generate_video")!;
+    const props = tool.inputSchema.properties as any;
+    expect(props.engine.enum).toEqual(["aria", "symphony", "orpheus"]);
+    expect(props.engine.default).toBe("symphony");
+    expect(props.engine.description).toContain("Use orpheus only when the user chose it in this conversation");
+    expect(props.duration.type).toBe("integer");
+    expect(props.duration.description).toContain("default 8");
+    expect(props.duration.description).toContain("aria makes 4 to 12, symphony 4 to 15, orpheus 4 to 30");
+    expect(props.resolution.enum).toEqual(["480p", "720p", "1080p", "4k"]);
+    expect(props.resolution.description).toContain("default 1080p");
+    expect(props.resolution.description).toContain("orpheus 720p, 1080p and 4k");
+    // Left out, they are Luw.ai's defaults: a schema default would be sent with every call.
+    expect(props.duration).not.toHaveProperty("default");
+    expect(props.resolution).not.toHaveProperty("default");
+    expect(tool.inputSchema.required).toEqual(["image"]);
+    // The usual video's two figures, as before; every other price is read from Luw.ai.
+    expect(tool.description).toContain("Costs 20 credits (symphony, the default) or 10 (aria) for the usual video of 8 seconds at 1080p");
+    expect(tool.description).toContain('luw_list_options kind="video_models"');
+    // Orpheus is this tool's alone, and a size or a length no model makes is refused before anything is sent.
+    expect((await call("luw_interior_design", { image: "https://e.com/r.jpg", engine: "orpheus" })).isError).toBe(true);
+    expect((await call("luw_generate_video", { image: "https://e.com/r.jpg", resolution: "2k" })).isError).toBe(true);
+    expect((await call("luw_generate_video", { image: "https://e.com/r.jpg", duration: 7.5 })).isError).toBe(true);
+    expect(luw.calls).toHaveLength(0);
+  });
+
+  it("says in Luw.ai's words why a video's length or size was refused, and asks once", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: false, errors: { resolution: ["resolution must be one of 720p, 1080p, 4k"] } }));
+    const result = await (await connect(luw.fetch)).call("luw_generate_video", { image: "https://e.com/r.jpg", engine: "orpheus", resolution: "480p" });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("resolution must be one of 720p, 1080p, 4k");
+    expect(luw.generates()).toHaveLength(1);
+  });
+
   it("explains credit and auth errors", async () => {
     const credits = fakeLuw().on("POST", "/generate", () => ({ status: false, insert_coin: true }));
     const r1 = await (await connect(credits.fetch)).call("luw_generate_image", { prompt: "a chair" });
@@ -339,12 +409,14 @@ describe("generation", () => {
 
   it("offers 4K only where the luw.ai form has the switch", async () => {
     // Render, Interior, Exterior, Magic Prompt and Photo Enhance have it; Landscape, for one, has no 4K switch on luw.ai.
-    // Video Edit AI's resolution is a video's (480p to 4k), its own list.
+    // Video AI's and Video Edit AI's resolution is a video's (480p to 4k), its own list.
     const { client } = await connect(fakeLuw().fetch);
     const tools = (await client.listTools()).tools;
     const with4k = tools.filter((t) => (t.inputSchema.properties as any)?.resolution).map((t) => t.name);
-    expect(with4k.sort()).toEqual(["luw_edit_image", "luw_edit_video", "luw_exterior_design", "luw_interior_design", "luw_render", "luw_upscale_image"]);
-    expect((tools.find((t) => t.name === "luw_edit_video")!.inputSchema.properties as any).resolution.enum).toEqual(["480p", "720p", "1080p", "4k"]);
+    expect(with4k.sort()).toEqual(["luw_edit_image", "luw_edit_video", "luw_exterior_design", "luw_generate_video", "luw_interior_design", "luw_render", "luw_upscale_image"]);
+    for (const name of ["luw_edit_video", "luw_generate_video"]) {
+      expect((tools.find((t) => t.name === name)!.inputSchema.properties as any).resolution.enum).toEqual(["480p", "720p", "1080p", "4k"]);
+    }
   });
 
   it("runs on Symphony unless Aria is picked, 3DGen on Aria, and sends no model to tools that have none", async () => {
@@ -381,7 +453,8 @@ describe("generation", () => {
     ]);
     for (const t of withEngine) {
       const engine = (t.inputSchema.properties as any).engine;
-      expect(engine.enum).toEqual(["aria", "symphony"]);
+      // Orpheus is Video AI's alone.
+      expect(engine.enum).toEqual(t.name === "luw_generate_video" ? ["aria", "symphony", "orpheus"] : ["aria", "symphony"]);
       // Aria where the luw.ai form opens on Aria.
       expect(engine.default).toBe(["luw_edit_video", "luw_image_to_3d", "luw_upscale_image", "luw_vectorize_image"].includes(t.name) ? "aria" : "symphony");
       expect(t.inputSchema.required ?? []).not.toContain("engine");
@@ -805,6 +878,48 @@ describe("other tools", () => {
     expect(textOf(result)).not.toContain("Baroque");
     expect(luw.calls[0]!.headers.has("authorization")).toBe(false);
     expect(luw.calls[0]!.url.searchParams.get("version")).toBe("2");
+  });
+
+  it("lists Video AI's models with the credits Luw.ai's table gives, read without auth", async () => {
+    // The shape of Luw.ai's GET /v2/video_models, cut short. The table is read, never kept here, so orpheus's numbers are made up.
+    const table = {
+      defaults: { duration: 8, resolution: "1080p" },
+      engines: [
+        { name: "aria", luwmodel: null, seconds: [4, 12], credits: { "480p": { "4": 1, "8": 2 }, "1080p": { "4": 5, "8": 10 } } },
+        { name: "symphony", luwmodel: "symphony-3", seconds: [4, 15], credits: { "1080p": { "8": 20, "15": 38 } } },
+        { name: "orpheus", luwmodel: "orpheus-1", seconds: [4, 30], credits: { "720p": { "4": 901, "30": 902 }, "4k": { "30": 903 } } },
+      ],
+    };
+    const luw = fakeLuw().on("GET", "/video_models", () => table);
+    const { call } = await connect(luw.fetch);
+
+    const all = await call("luw_list_options", { kind: "video_models" });
+    expect(textOf(all)).toBe(
+      [
+        "Credits for one video (seconds = credits), by engine and resolution. Left out, duration is 8 seconds and resolution 1080p.",
+        "aria, 4 to 12 seconds:",
+        "  480p: 4 s = 1, 8 s = 2",
+        "  1080p: 4 s = 5, 8 s = 10",
+        "symphony, 4 to 15 seconds:",
+        "  1080p: 8 s = 20, 15 s = 38",
+        "orpheus, 4 to 30 seconds:",
+        "  720p: 4 s = 901, 30 s = 902",
+        "  4k: 30 s = 903",
+      ].join("\n"),
+    );
+    // The names are what `engine` takes; the API's own word for a model (luwmodel) stays out.
+    expect(all.structuredContent).toEqual({
+      defaults: table.defaults,
+      items: table.engines.map(({ name, seconds, credits }) => ({ name, seconds, credits })),
+    });
+    expect(luw.calls[0]!.url.pathname).toBe("/v2/video_models");
+    expect(luw.calls[0]!.headers.has("authorization")).toBe(false);
+
+    const one = await call("luw_list_options", { kind: "video_models", search: "Orpheus" });
+    expect(textOf(one)).toContain("orpheus, 4 to 30 seconds:");
+    expect(textOf(one)).not.toMatch(/aria|symphony/);
+    expect((one.structuredContent as any).items.map((e: any) => e.name)).toEqual(["orpheus"]);
+    expect(textOf(await call("luw_list_options", { kind: "video_models", search: "nope" }))).toBe("No matches.");
   });
 
   it("lists personas with server-side paging when a profession is given", async () => {

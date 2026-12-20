@@ -24,7 +24,7 @@ function instructions(config: LuwConfig): string {
       : "Image inputs are public https:// links or data: URIs; a photo attached in the chat goes in image_file. This hosted server can't read files on the user's computer; luw_create_upload gives a link to send one to (a view captured in Rhino or another app).",
     `Generations wait up to ${config.waitTimeoutSeconds}s. A tool that returns a processing_url is still running; luw_get_result collects it and can be called again while it runs. Running the generation again would use credits twice.`,
     "Each generation uses credits from the user's Luw.ai account; variations multiply the cost.",
-    "luw_list_options lists valid style, room type, camera motion and material names.",
+    "luw_list_options lists valid style, room type, camera motion and material names, and what a video costs for each model, length and size.",
     "To change one exact area, luw_segment returns a mask for luw_magic_wand or luw_landscape_design.",
     // Luw.ai Terms of Use, Section 6.2; the same rule the Luw.ai apps' own assistant follows.
     "Everything these tools make is an AI-generated concept, not for construction or renovation. When the user means to build or renovate from it, tell them once, in their language, that a licensed architect or engineer must turn it into a real project and the local authority must approve it and issue permits; never say whether a real wall, column or beam can be removed, and never call a design structurally sound, code-compliant or permit-ready.",

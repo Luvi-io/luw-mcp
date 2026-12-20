@@ -297,7 +297,7 @@ Then ask: *"Render this viewport with Luw, golden hour. Capture the view, upload
 
 Built-in prompts show up as slash commands or prompt templates in your client: `model`, `redesign_room`, `stage_empty_room`, `sketch_to_render`, `product_shot`.
 
-Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` and `luw_edit_video` run on Aria and ask before using Symphony, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
+Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` and `luw_edit_video` run on Aria and ask before using Symphony, `luw_generate_video` also has Orpheus, the strongest model for the most credits, and asks before using it, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
 
 ## Tools
 
@@ -318,12 +318,12 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_segment` | Object masks (all objects, or by prompt) as image URLs | 1 |
 | `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors | 2 |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
-| `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image` | 20 (10 with Aria) |
+| `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image`; Aria 4 to 12 s and Symphony 4 to 15 s at 480p to 1080p, Orpheus 4 to 30 s at 720p to 4K | 20 (10 with Aria) for 8 s at 1080p; other lengths, sizes and Orpheus as `luw_list_options` `video_models` lists |
 | `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |
 | `luw_image_to_3d` | Photos to a textured 3D model (GLB) | 3 (8 with Symphony) |
 | `luw_archigpt` | Ask ArchiGPT, an AI architect, a standalone question (accepts images) | 1 per ~3k words |
 | `luw_get_result` | Collect a long-running job (free) | 0 |
-| `luw_list_options` | Valid styles, room and building types, camera motions, materials (free) | 0 |
+| `luw_list_options` | Valid styles, room and building types, camera motions, materials, and a video's credits for each model, size and length (free) | 0 |
 | `luw_upload_file` | Upload a file to Luw.ai storage and get a URL (free) | 0 |
 | `luw_create_upload` | A link to send a picture that is only on the user's computer, e.g. a Rhino view (free, hosted server only) | 0 |
 | `luw_run_model` | Call any Luw.ai model with raw [API parameters](https://luw-ai.gitbook.io/api) (local server only) | varies |
@@ -364,7 +364,7 @@ Read-only context you can attach to a conversation. In Claude Code, type `@luw:`
 | `luw://account` | Your credit balance |
 | `luw://history/{app}` | Your latest results in one Luw.ai app (Interior, Exterior, Video, …): the 10 newest made through the API and MCP, then your 10 most recently updated projects there with their latest results: file links, prompts and source images |
 | `luw://projects/{id}` | One project: its folders and the file link of every item in it |
-| `luw://catalog/{kind}` | Design styles, room and building types, video camera motions, materials and persona professions, with previews |
+| `luw://catalog/{kind}` | Design styles, room and building types, video camera motions, materials and persona professions, with previews, and the video models with their credits |
 | `luw://guide` | Every tool and what it costs |
 
 ## How it works

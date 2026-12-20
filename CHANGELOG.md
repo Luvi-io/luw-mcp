@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.35
+
+- `luw_generate_video` (Video AI) has a third model, a length and a size (Luw.ai's change of 2026-12-20). `engine` is `symphony` (still the default), `aria` or `orpheus`, the strongest model, for the most credits, sent as `luwmodel=orpheus-1`. The assistant uses Orpheus only when the user chose it; otherwise it asks first, with the price. `duration` is whole seconds and `resolution` is 480p, 720p, 1080p or 4k: aria makes 4 to 12 seconds and symphony 4 to 15, both at 480p to 1080p; orpheus makes 4 to 30 seconds at 720p to 4k. Luw.ai refuses a length or a size the model doesn't make before any credit is taken. Both are sent only when given: a call without them sends exactly what 0.3.34 sent and makes the same 8 seconds at 1080p, for 20 credits (10 with aria).
+- `luw_list_options` has a new kind, `video_models`: the credits of one video for each model, resolution and length, read from Luw.ai each time it is asked (`GET /v2/video_models`, no key needed), also as the resource `luw://catalog/video_models`. The price of another length or size and of Orpheus is written nowhere in this repo: the tool's description points there.
+- The other tools are unchanged; their `engine` is still aria or symphony.
+
 ## 0.3.34
 
 - `luw_edit_video` is described as the video editor it is, for any change, not only a previs made real (its title is now "Video edit"). The prompt it asks for says first what Video 1 is now (a grey 3D previs, a phone video of a room, a render), then what it becomes or what changes, naming what each shape or colour really is when that isn't clear, then what stays. An assistant had called a grey previs "a real football match", so the model was never told what it was looking at.

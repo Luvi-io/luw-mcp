@@ -146,7 +146,8 @@ export function registerCoreTools(server: Server, deps: Deps) {
       title: "List styles, room types, materials…",
       description:
         "Look up valid values for other Luw.ai tools: design_styles (styles param), interior_types (room_type), exterior_types (building_type), " +
-        "video_styles (camera_motion), materials (Magic Wand material_image catalog), professions (persona profession). Free.",
+        "video_styles (camera_motion), video_models (luw_generate_video's credits for each engine, resolution and duration), " +
+        "materials (Magic Wand material_image catalog), professions (persona profession). Free.",
       inputSchema: {
         kind: z.enum(OPTION_KINDS),
         search: z.string().optional().describe("Case-insensitive filter on names/descriptions."),
@@ -190,7 +191,7 @@ export function registerCoreTools(server: Server, deps: Deps) {
   );
 }
 
-export const OPTION_KINDS = ["design_styles", "interior_types", "exterior_types", "video_styles", "materials", "professions"] as const;
+export const OPTION_KINDS = ["design_styles", "interior_types", "exterior_types", "video_styles", "video_models", "materials", "professions"] as const;
 export type OptionKind = (typeof OPTION_KINDS)[number];
 
 /** Valid values for other tools' parameters; shared by luw_list_options and the luw://catalog resources. */
@@ -214,6 +215,23 @@ export async function listOptions(ctx: Pick<ToolContext, "client" | "signal">, k
       const styles = await ctx.client.request<Params[]>("GET", "/video_styles", { auth: false, signal: ctx.signal });
       const list = styles.filter((s) => match(s.name, s.prompt));
       return listResult(list, details || Boolean(query), (s) => `${s.name}: ${s.prompt ?? ""}`);
+    }
+    case "video_models": {
+      // Video AI's prices are Luw.ai's own table, read each time: no price is kept in this repo (the owner, 2026-12-20).
+      // An engine's `luwmodel` there is the API's word for it; these tools take its name as `engine`.
+      const body = await ctx.client.request<{
+        defaults?: { duration?: number; resolution?: string };
+        engines?: { name: string; seconds: number[]; credits: Record<string, Record<string, number>> }[];
+      }>("GET", "/video_models", { auth: false, signal: ctx.signal });
+      const list = (body.engines ?? []).filter((e) => match(e.name)).map(({ name, seconds, credits }) => ({ name, seconds, credits }));
+      if (!list.length) return text("No matches.", { items: [] });
+      const lines = list.flatMap((e) => [
+        `${e.name}, ${e.seconds.join(" to ")} seconds:`,
+        ...Object.entries(e.credits).map(([size, bySeconds]) => `  ${size}: ${Object.entries(bySeconds).map(([s, c]) => `${s} s = ${c}`).join(", ")}`),
+      ]);
+      const d = body.defaults;
+      const usual = d ? ` Left out, duration is ${d.duration} seconds and resolution ${d.resolution}.` : "";
+      return text([`Credits for one video (seconds = credits), by engine and resolution.${usual}`, ...lines].join("\n"), { defaults: d, items: list });
     }
     case "materials": {
       const body = await ctx.client.request<{ materials?: Params[] }>("GET", "/materials", { auth: ctx.client.hasApiKey, signal: ctx.signal });

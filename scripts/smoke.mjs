@@ -34,6 +34,7 @@ async function step(name, tool, args, check = () => true) {
 const sample = "https://luvicdn.com/assets/luw_styles/zen.png";
 await step("design styles (public)", "luw_list_options", { kind: "design_styles", search: "zen" }, (_, t) => /Zen/.test(t));
 await step("materials", "luw_list_options", { kind: "materials", search: "oak" });
+await step("video models and their credits (public)", "luw_list_options", { kind: "video_models" }, (_, t) => /orpheus/.test(t));
 await step("personas (auth check)", "luw_personas", { action: "list", limit: 3 });
 await step("personas by profession (server paging)", "luw_personas", { action: "list", profession: "Interior", limit: 3 });
 const tiny = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

@@ -39,11 +39,12 @@ const videoEditPrices = (seconds: number) =>
 /**
  * A tool's model setting. Left out, it is `fallback`, which the schema lists as the default; common() sends symphony
  * as luwmodel symphony-3 and aria as no luwmodel (Luw.ai's Aria). "nano-banana-2" was once listed on Magic Prompt;
- * the backend runs it as Symphony, so older clients sending it still work.
+ * the backend runs it as Symphony, so older clients sending it still work. `engines` is the tool's own list where
+ * Luw.ai has another model for it: Video AI's orpheus.
  */
-const engineField = (fallback: (typeof ENGINES)[number], text: string) =>
+const engineField = (fallback: (typeof ENGINES)[number], text: string, engines: readonly [string, ...string[]] = ENGINES) =>
   // The default sits inside the preprocess: outside it, the JSON schema clients read loses "default".
-  z.preprocess((v) => (v === "nano-banana-2" ? "symphony" : v), z.enum(ENGINES).default(fallback)).describe(text);
+  z.preprocess((v) => (v === "nano-banana-2" ? "symphony" : v), z.enum(engines).default(fallback)).describe(text);
 
 const f = {
   prompt: z.string().max(4000).optional().describe("What you want, in plain language."),
@@ -97,7 +98,7 @@ const f = {
     .boolean()
     .optional()
     .describe("Let Luw.ai write the design brief when prompt is empty and there is no style_reference. A written prompt is used as written."),
-  // Symphony, as the Luw.ai apps open their tools. Luw.ai charges both models the same here, except on video.
+  // Symphony, as the Luw.ai apps open their tools. Luw.ai charges both models the same on the tools that take this field.
   engine: engineField(
     "symphony",
     "Luw.ai model: symphony (Symphony-3, the default: the higher quality) or aria (quicker, for everyday work). " +
@@ -138,7 +139,8 @@ function common(a: CommonArgs): Params {
     seed: a.seed,
     precise: a.precision,
     enhance_prompt: a.enhance_prompt ? "true" : undefined,
-    luwmodel: a.engine === "symphony" ? "symphony-3" : undefined,
+    // Aria is no luwmodel. Only luw_generate_video's engine lists orpheus (Luw.ai reads exactly orpheus-1 as Orpheus).
+    luwmodel: a.engine === "symphony" ? "symphony-3" : a.engine === "orpheus" ? "orpheus-1" : undefined,
     format: a.format,
     // The 4K switch is uhd=1 (longcake Generation.uhd?); Magic Prompt never read hd, so "4k" came back 2K.
     // 2K is the backend default, so "2k" sends nothing.
@@ -674,13 +676,41 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         "Camera motions: A Forward Dolly, Flythrough Cinematic, Return to Empty Room, Lighting and Color Details, Drone flying to center, Dramatic Zoom Out, " +
         "Reverse Zoom In, Slow Pull Back, Reveal Zoom, Ground to Sky Tilt, Side Tracking Zoom, Aerial Descent. " +
         "Pass end_image to make the video end on that frame, e.g. the original photo as image and its redesign as end_image for a before → after transition. " +
-        "Takes a few minutes — expect a processing_url to collect with luw_get_result. Costs 20 credits (symphony, the default) or 10 (aria), with or without end_image.",
+        "Takes a few minutes — expect a processing_url to collect with luw_get_result. " +
+        // The two figures this description always gave. Every other price is Luw.ai's own table, read when asked
+        // (luw_list_options kind="video_models"): no price and no price rule is kept in this repo.
+        "Costs 20 credits (symphony, the default) or 10 (aria) for the usual video of 8 seconds at 1080p, with or without end_image. " +
+        'Another duration or resolution, and orpheus, cost what luw_list_options kind="video_models" lists.',
       inputSchema: {
         image: imageInput("Start frame (a render or photo)"),
         end_image: imageInput("Optional end frame the video moves to; use the start frame's aspect ratio").optional(),
         prompt: z.string().max(4000).optional().describe("What should happen in the video."),
         camera_motion: z.string().optional().describe('One of the camera motions listed above, e.g. "Flythrough Cinematic".'),
-        engine: f.engine,
+        // Orpheus is Video AI's third model (the owner, 2026-12-20). Symphony stays the default, as the luw.ai form opens.
+        engine: engineField(
+          "symphony",
+          "Luw.ai model: symphony (Symphony-3, the default: the higher quality), aria (quicker, for everyday work) or " +
+            "orpheus (the strongest model, for the most credits: several times symphony's). " +
+            "If the user picked a model earlier in this conversation, use that one. " +
+            'Use orpheus only when the user chose it in this conversation; otherwise ask them first, with its price from luw_list_options kind="video_models".',
+          [...ENGINES, "orpheus"],
+        ),
+        duration: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe(
+            "Length in whole seconds (default 8): aria makes 4 to 12, symphony 4 to 15, orpheus 4 to 30. " +
+              "Luw.ai refuses a length the model doesn't make, before any credit is taken.",
+          ),
+        resolution: z
+          .enum(["480p", "720p", "1080p", "4k"])
+          .optional()
+          .describe(
+            "Output size (default 1080p): aria and symphony make 480p, 720p and 1080p; orpheus 720p, 1080p and 4k. " +
+              "Luw.ai refuses a size the model doesn't make, before any credit is taken.",
+          ),
       },
       annotations: { title: "Video", ...GENERATE },
     },
@@ -693,7 +723,11 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         model: "video",
         image,
         end_image,
-        ...common({ ...a, styles: a.camera_motion ? [a.camera_motion] : undefined }),
+        // Not common(a): it reads a resolution as the image tools' 4K switch (uhd).
+        ...common({ prompt: a.prompt, engine: a.engine, styles: a.camera_motion ? [a.camera_motion] : undefined }),
+        // Sent only when given: without them the request is the one it always was, and Luw.ai makes 8 seconds at 1080p.
+        duration: a.duration,
+        resolution: a.resolution,
       });
     }),
   );

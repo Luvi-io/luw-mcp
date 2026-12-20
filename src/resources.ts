@@ -18,6 +18,7 @@ const CATALOG_TITLES: Record<OptionKind, string> = {
   interior_types: "Room types",
   exterior_types: "Building types",
   video_styles: "Video camera motions",
+  video_models: "Video models and their credits",
   materials: "Materials",
   professions: "Persona professions",
 };
@@ -83,7 +84,8 @@ export function registerResources(server: Server, deps: Deps, guide: { instructi
       }),
       {
         title: "Luw.ai catalogs",
-        description: "Valid design styles, room and building types, video camera motions, materials and persona professions, with previews.",
+        description:
+          "Valid design styles, room and building types, video camera motions, materials and persona professions, with previews, and the video models with their credits.",
         mimeType: "text/plain",
       },
       async (uri, { kind }, extra) => {

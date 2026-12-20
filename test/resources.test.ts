@@ -151,6 +151,18 @@ describe("resources", () => {
     expect(await read(client, "luw://catalog/design_styles")).toContain("Scandinavian: Light and calm (https://cdn.test/s.jpg)");
   });
 
+  it("serves Video AI's models and their credits as a catalog, from Luw.ai's table", async () => {
+    const luw = fakeLuw()
+      .on("GET", "/boards", () => ({ status: true, boards: [] }))
+      .on("GET", "/video_models", () => ({
+        defaults: { duration: 8, resolution: "1080p" },
+        engines: [{ name: "symphony", luwmodel: "symphony-3", seconds: [4, 15], credits: { "1080p": { "8": 20 } } }],
+      }));
+    const { client } = await connect(luw.fetch);
+    expect(await uris(client)).toContain("luw://catalog/video_models");
+    expect(await read(client, "luw://catalog/video_models")).toContain("symphony, 4 to 15 seconds:\n  1080p: 8 s = 20");
+  });
+
   it("guides through every registered tool, costs included", async () => {
     const { client } = await connect(fakeLuw().fetch);
     const text = await read(client, "luw://guide");
