@@ -213,7 +213,7 @@ function list(value: unknown): Params[] {
 }
 
 /** A generation's `data` arrives as a JSON string, sometimes encoded twice. */
-function parseData(value: unknown): Params {
+export function parseData(value: unknown): Params {
   let data = value;
   for (let i = 0; i < 2 && typeof data === "string"; i++) {
     try {
@@ -231,7 +231,7 @@ function url(value: unknown): string | undefined {
 }
 
 /** The finished file (full-size image, mp4, glb or svg), read the way the web app's extractFinalUrl does. */
-function assetUrl(gen: Params): string | undefined {
+export function assetUrl(gen: Params): string | undefined {
   const data = parseData(gen.data);
   return url((gen.upload_result as Params | undefined)?.final_url) ?? url(data.final_url) ?? url(gen.output) ?? url(gen.final_url);
 }

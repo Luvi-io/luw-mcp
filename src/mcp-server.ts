@@ -9,6 +9,7 @@ import { registerResources, type ToolDoc } from "./resources.js";
 import { registerArchiGptTool } from "./tools/archigpt.js";
 import { registerCoreTools } from "./tools/core.js";
 import { registerGenerateTools } from "./tools/generate.js";
+import { registerProjectTools } from "./tools/projects.js";
 import { registerPersonaTool, registerProjectTool, registerTeamTool } from "./tools/workspace.js";
 import { listToolsForChatGpt } from "./schema-compat.js";
 import { registerStudioTools, STUDIO_GUIDE_URI } from "./studio/tools.js";
@@ -26,6 +27,9 @@ function instructions(config: LuwConfig): string {
     "Each generation uses credits from the user's Luw.ai account; variations multiply the cost.",
     "luw_list_options lists valid style, room type, camera motion and material names, and what making or enhancing a video costs for each model, length and size.",
     "To change one exact area, luw_segment returns a mask for luw_magic_wand or luw_landscape_design.",
+    ...(config.toolsets.has("projects")
+      ? ["A portfolio or a project's page from the user's designs: luw_find_designs, luw_add_to_project, then luw_set_project_page; the user presses Publish in Luw.ai themselves."]
+      : []),
     // Luw.ai Terms of Use, Section 6.2; the same rule the Luw.ai apps' own assistant follows.
     "Everything these tools make is an AI-generated concept, not for construction or renovation. When the user means to build or renovate from it, tell them once, in their language, that a licensed architect or engineer must turn it into a real project and the local authority must approve it and issue permits; never say whether a real wall, column or beam can be removed, and never call a design structurally sound, code-compliant or permit-ready.",
     ...(config.toolsets.has("studio")
@@ -86,6 +90,8 @@ export function createLuwServer(config: LuwConfig, fetchImpl?: typeof fetch): Mc
   const local = config.mode === "local";
   if (local && sets.has("personas")) registerPersonaTool(server, deps);
   if (local && sets.has("projects")) registerProjectTool(server, deps);
+  // One action each, so the directories take them: find designs, put them in a project, lay out its page.
+  if (sets.has("projects")) registerProjectTools(server, deps);
   if (sets.has("team")) registerTeamTool(server, deps);
   if (sets.has("studio")) registerStudioTools(server, deps);
   if (sets.has("generate")) registerPrompts(server);

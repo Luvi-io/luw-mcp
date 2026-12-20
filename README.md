@@ -306,12 +306,12 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_interior_design` | Redesign a room in any style; `empty_room` for virtual staging; 2K/4K | 1 (2 at 4K) |
 | `luw_exterior_design` | Redesign a facade or building exterior; 2K/4K | 1 (2 at 4K) |
 | `luw_sketch_to_render` | Sketch or drawing to photoreal render | 1 |
-| `luw_render` | 3D, CAD or clay view to photoreal render; 2K/4K | 1 (2 at 4K) |
-| `luw_edit_image` | Edit any image with a sentence (Magic Prompt); 2K/4K | 1 (2 at 4K) |
+| `luw_render` | 3D, CAD or clay view to photoreal render, with a time of day and a light; 2K/4K | 1 (2 at 4K) |
+| `luw_edit_image` | Edit any image with a sentence (Magic Prompt), with the user's drawn-on copy (`marked_image`) and a shape (`aspect_ratio`); 2K/4K | 1 (2 at 4K) |
 | `luw_magic_wand` | Masked edit: replace, remove, or apply a material | 1 |
 | `luw_landscape_design` | Gardens and outdoor areas, matched to climate and sun | 1 |
 | `luw_upscale_image` | Enhance and enlarge 2/3/4×, or to 2K/4K/8K with Symphony | 1 (2 at 4K, 6 at 8K) |
-| `luw_expand_image` | Outpaint a cropped photo to a wider view | 1 |
+| `luw_expand_image` | Outpaint a cropped photo to a wider view, up to about 60% on each side | 1 |
 | `luw_remove_furniture` | Empty a furnished room | 1 |
 | `luw_vectorize_image` | Photo or drawing to SVG | 1 (2 with Symphony) |
 | `luw_background` | Remove a background, or replace it with a generated scene | 1 |
@@ -319,7 +319,7 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors | 2 |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
 | `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image`; Aria 4 to 12 s and Symphony 4 to 15 s at 480p to 1080p, Orpheus 4 to 30 s at 720p to 4K | 20 (10 with Aria) for 8 s at 1080p; other lengths, sizes and Orpheus as `luw_list_options` `video_models` lists |
-| `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |
+| `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed, with up to 6 reference pictures; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |
 | `luw_enhance_video` | Make a video (1 to 60 s) sharper and larger, at 1080p or 4K: Aria adds nothing, Symphony rebuilds fine detail, Orpheus the most; 60 fps for smoother motion (Aria, Orpheus); a sharpness of 1 to 5 (Orpheus) | by the video's length, frame rate and the size asked, as `luw_list_options` `video_enhance_models` lists (with `video_url`, that video's own) |
 | `luw_image_to_3d` | Photos to a textured 3D model (GLB) | 3 (8 with Symphony) |
 | `luw_archigpt` | Ask ArchiGPT, an AI architect, a standalone question (accepts images) | 1 per ~3k words |
@@ -329,6 +329,11 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_create_upload` | A link to send a picture that is only on the user's computer, e.g. a Rhino view (free, hosted server only) | 0 |
 | `luw_run_model` | Call any Luw.ai model with raw [API parameters](https://luw-ai.gitbook.io/api) (local server only) | varies |
 | `luw_personas` | Personas: reusable style identity, training images and slots (local server only) | 0 |
+| `luw_find_designs` | The user's own designs (by tool, or favorites), newest first, with small pictures to choose from (free) | 0 |
+| `luw_list_projects` | Projects, how many designs each holds, and whether its page is published (free) | 0 |
+| `luw_get_project` | A project's designs with small pictures, and its page as it is now (free) | 0 |
+| `luw_add_to_project` | Put designs into a project, or a new one (free) | 0 |
+| `luw_set_project_page` | Lay out a project's page, the one shown to clients or published as a website: order, wide pictures, cover, look, notes, titles between pictures, name and contact, own colour and title type. The user presses Publish in Luw.ai (free) | 0 |
 | `luw_projects` | Projects (boards), folders and media (local server only; hosted: `luw://projects` resources) | 0 |
 | `luw_team` | Enterprise: credits, usage, members, invitations (opt-in) | 0 |
 

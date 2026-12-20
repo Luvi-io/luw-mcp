@@ -12,7 +12,7 @@ describe("tool registry", () => {
   it("exposes everything except team by default", async () => {
     const { client } = await connect(fakeLuw().fetch);
     const names = (await client.listTools()).tools.map((t) => t.name);
-    expect(names).toHaveLength(26);
+    expect(names).toHaveLength(31);
     expect(names).toContain("luw_interior_design");
     expect(names).not.toContain("luw_team");
     expect(names.every((n) => /^luw_[a-z0-9_]+$/.test(n))).toBe(true);
@@ -160,7 +160,9 @@ describe("generation", () => {
       engine: "symphony",
       resolution: "4k",
       sound: false,
+      // An old client's aspect_ratio is dropped: an edit keeps the film's own shape.
       aspect_ratio: "9:16",
+      reference_images: ["https://example.com/sofa.jpg", "https://example.com/oak.jpg"],
       thumbnail: "https://example.com/first-frame.jpg",
     });
     await call("luw_edit_video", { video, prompt: "Make Video 1 real", sound: true, resolution: "480p" });
@@ -173,7 +175,8 @@ describe("generation", () => {
       luwmodel: "symphony-3",
       resolution: "4k",
       audio: "0",
-      aspect_ratio: "9:16",
+      extra_image_1: "https://example.com/sofa.jpg",
+      extra_image_2: "https://example.com/oak.jpg",
       thumbnail: "https://example.com/first-frame.jpg",
     });
     expect(luw.generates()[2]!.json).toEqual({ model: "videoedit", video_url: video, prompt: "Make Video 1 real", resolution: "480p" });
@@ -444,6 +447,42 @@ describe("generation", () => {
     expect(luw.generates().map((g) => g.json)).toEqual([
       { model: "magicprompt", image: "https://example.com/p.jpg", prompt: "night scene", luwmodel: "symphony-3", uhd: 1 },
       { model: "magicprompt", image: "https://example.com/p.jpg", prompt: "night scene", luwmodel: "symphony-3" },
+    ]);
+  });
+
+  it("sends Magic Edit's drawn-on copy, its shape, and the design an edit of a Luw.ai result is made of", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
+    const { call } = await connect(luw.fetch);
+    const made = "https://i.luvicdn.com/luwai/abc/result.png";
+    await call("luw_edit_image", { image: made, prompt: "a lamp here", marked_image: "https://example.com/marked.png", aspect_ratio: "9:16" });
+    await call("luw_edit_image", { image: "https://example.com/p.jpg", prompt: "night", aspect_ratio: "auto" });
+    await call("luw_magic_wand", { image: made, mask_image: "https://example.com/m.png", remove: true });
+    await call("luw_upscale_image", { image: made, resolution: "4k" });
+    const sent = luw.generates().map((g) => g.json as Record<string, unknown>);
+    expect(sent[0]).toEqual({
+      model: "magicprompt",
+      image: made,
+      marked_image: "https://example.com/marked.png",
+      prompt: "a lamp here",
+      luwmodel: "symphony-3",
+      aspect_ratio: "9:16",
+      edit_of: made,
+    });
+    // A picture that is not on Luw.ai's CDN names no design; auto is the image's own shape, sent as nothing.
+    expect(sent[1]).toEqual({ model: "magicprompt", image: "https://example.com/p.jpg", prompt: "night", luwmodel: "symphony-3" });
+    expect(sent[2]).toMatchObject({ model: "magicwand", edit_of: made });
+    expect(sent[3]).toMatchObject({ model: "enhance", hd: "4", edit_of: made });
+  });
+
+  it("gives Render AI its time of day and light, and Expand AI its three sizes", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
+    const { call } = await connect(luw.fetch);
+    const image = "https://example.com/p.jpg";
+    await call("luw_render", { image, time_of_day: "Evening", lighting: "Warm" });
+    await call("luw_expand_image", { image, size: "large" });
+    expect(luw.generates().map((g) => g.json)).toEqual([
+      { model: "render", image, big_data: { time_of_day: "Evening", lighting: "Warm" } },
+      { model: "expand", image, expand_level: "max" },
     ]);
   });
 
@@ -1144,7 +1183,7 @@ describe("other tools", () => {
     const { client } = await connect(fakeLuw().fetch, { mode: "remote" });
     const names = (await client.listTools()).tools.map((t) => t.name);
     for (const name of ["luw_run_model", "luw_personas", "luw_projects"]) expect(names).not.toContain(name);
-    expect(names).toHaveLength(24);
+    expect(names).toHaveLength(29);
   });
 });
 

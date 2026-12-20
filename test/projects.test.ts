@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { ordered, placeWords, small } from "../src/tools/projects.js";
+import { connect, fakeLuw, textOf } from "./helpers.js";
+
+const pic = (n: number) => `https://i.luvicdn.com/luwai/x/${n}.png`;
+/** A 4:3 PNG's first bytes, as the resizer's small copy starts. */
+const png = (w: number, h: number) => {
+  const b = Buffer.alloc(24);
+  b.writeUInt32BE(0x89504e47, 0);
+  b.writeUInt32BE(13, 8);
+  b.writeUInt32BE(0x49484452, 12);
+  b.writeUInt32BE(w, 16);
+  b.writeUInt32BE(h, 20);
+  return new Response(b, { headers: { "content-type": "image/png" } });
+};
+const board = (media: number[]) => ({ status: true, board: { id: 7, name: "Villa", level: 2, media: media.map((id) => ({ id, url: pic(id), extras: "{}" })) } });
+
+describe("project tools", () => {
+  it("are listed with one action each, reads marked read-only", async () => {
+    const { client } = await connect(fakeLuw().fetch);
+    const tools = (await client.listTools()).tools;
+    const names = ["luw_find_designs", "luw_list_projects", "luw_get_project", "luw_add_to_project", "luw_set_project_page"];
+    for (const name of names) expect(tools.map((t) => t.name)).toContain(name);
+    expect(tools.find((t) => t.name === "luw_find_designs")!.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+    expect(tools.find((t) => t.name === "luw_set_project_page")!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, openWorldHint: false });
+    // It never publishes: the user presses Publish in Luw.ai.
+    expect(tools.find((t) => t.name === "luw_set_project_page")!.description).toContain("Never say it is published");
+  });
+
+  it("finds designs at their newest edit, numbered, with the photo they were made from", async () => {
+    const luw = fakeLuw().on("GET", "/generations/Exterior", () => ({
+      status: true,
+      generations: [
+        { output: pic(1), data: JSON.stringify({ prompt: "a stone house", image: "https://i.luvicdn.com/luwai/x/photo.jpg" }), created_at: "2026-12-19T10:00:00Z", section: "exterior" },
+        { output: pic(2), edited: pic(3), data: "{}", created_at: "2026-12-18T10:00:00Z", section: "exterior" },
+        { output: "https://i.luvicdn.com/luwai/x/v.mp4", data: "{}", created_at: "2026-12-17T10:00:00Z" },
+      ],
+    }));
+    const { call } = await connect(luw.fetch);
+    const r = await call("luw_find_designs", { tool: "Exterior" });
+    expect(r.isError).toBeFalsy();
+    expect((r.structuredContent as any).designs).toEqual([
+      { n: 1, picture: pic(1), before: "https://i.luvicdn.com/luwai/x/photo.jpg", tool: "exterior", made: "2026-12-19", prompt: "a stone house" },
+      { n: 2, picture: pic(3), before: pic(2), tool: "exterior", made: "2026-12-18" },
+    ]);
+    expect(luw.calls[0]!.url.search).toBe("?limit=24&page=1");
+  });
+
+  it("adds designs to a new project once each and answers with their project ids", async () => {
+    let media = [{ id: 40, url: pic(1), extras: JSON.stringify({ added_from: pic(1) }) }];
+    const luw = fakeLuw()
+      .on("POST", "/boards", () => ({ status: true, board: { id: 9, name: "Portfolio" } }))
+      .on("GET", "/boards/9", () => ({ status: true, board: { id: 9, name: "Portfolio", media } }))
+      .on("POST", "/boards/9/media", (req) => {
+        media = [...media, { id: 41, url: "https://i.luvicdn.com/luwai/copy/2.png", extras: req.json.extras }];
+        return { status: true };
+      });
+    const { call } = await connect(luw.fetch);
+    const r = await call("luw_add_to_project", { new_project: "Portfolio", designs: [{ picture: pic(1) }, { picture: pic(2), before: "https://x.test/b.jpg", prompt: "night" }] });
+    expect(r.isError).toBeFalsy();
+    const posts = luw.calls.filter((c) => c.method === "POST" && c.url.pathname.endsWith("/media"));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.json).toEqual({ url: pic(2), control_url: "https://x.test/b.jpg", folder_id: null, board_id: 9, extras: JSON.stringify({ prompt: "night", added_from: pic(2) }) });
+    expect((r.structuredContent as any).in_project).toEqual([
+      { picture: pic(1), id: "p40" },
+      { picture: pic(2), id: "p41" },
+    ]);
+    expect((r.structuredContent as any).publish_url).toBe("https://app.luw.ai/projects?board=9&present=1&share=publish");
+  });
+
+  it("makes the first page with the pictures' shapes, then lays it out as asked and never repeats a phone", async () => {
+    let saved: any = null;
+    const luw = fakeLuw()
+      .on("GET", "/boards/7", () => board([11, 12, 13]))
+      .on("GET", "/board_pages/7", () => ({ status: true, page: null }))
+      .on("GET", "/puw_profile", () => ({ status: true, account: { name: "Ada Mimarlık" } }))
+      .on("GET", /^https:\/\/luvicdn\.net\/img\//, () => png(400, 300))
+      .on("PUT", "/board_pages/7", (req) => {
+        saved = { rev: 1, doc: req.json.doc, public: false, token: null, links: [], reactions: [] };
+        return { status: true, page: saved };
+      });
+    const { call } = await connect(luw.fetch);
+    const r = await call("luw_set_project_page", {
+      project_id: 7,
+      title: "Taş Ev",
+      pictures: ["p12", "p11", "p99"],
+      wide: ["p12"],
+      cover: "p12",
+      notes: [{ id: "p11", note: "Kireçtaşı cephe, öğle ışığı." }],
+      words: [{ after: "start", title: "Bodrum", meta: "2026" }],
+      phone: "+90 555 000 00 00",
+      ground: "#1f3a32",
+      font: "serif",
+    });
+    expect(r.isError).toBeFalsy();
+    const req = luw.calls.find((c) => c.method === "PUT")!;
+    expect(req.json.rev).toBe(0);
+    const doc = req.json.doc;
+    expect(doc).toMatchObject({ title: "Taş Ev", by: "Ada Mimarlık", theme: "light", cover: pic(12), phone: "+90 555 000 00 00", paint: { bg: "#1f3a32", font: "serif" } });
+    expect(doc.blocks.map((b: any) => b.k === "pic" ? b.media : b.title)).toEqual(["Bodrum", 12, 11]);
+    expect(doc.blocks[1]).toMatchObject({ media: 12, url: pic(12), kind: "image", r: 1.333, wide: true });
+    expect(doc.blocks[2]).toMatchObject({ media: 11, note: "Kireçtaşı cephe, öğle ışığı.", wide: false });
+    const out = r.structuredContent as any;
+    expect(out.not_done).toEqual(["p99 is not a design of this project"]);
+    expect(out.page.end).toEqual({ name: "Ada Mimarlık", phone: "given", email: "none" });
+    expect(textOf(r)).not.toContain("555");
+  });
+
+  it("makes a save that lost to another again on that one", async () => {
+    const theirs = { rev: 5, doc: { title: "Theirs", intro: "", by: "", cover: null, theme: "dark", blocks: [{ id: "b1", k: "pic", media: 11, url: pic(11) }] }, public: false, token: null, links: [], reactions: [] };
+    const luw = fakeLuw()
+      .on("GET", "/boards/7", () => board([11]))
+      .on("GET", "/board_pages/7", () => ({ status: true, page: { ...theirs, rev: 4, doc: { ...theirs.doc, title: "Old" } } }))
+      .on("PUT", "/board_pages/7", () => new Response(JSON.stringify({ status: false, error: "stale", page: theirs }), { status: 409 }), 1)
+      .on("PUT", "/board_pages/7", (req) => ({ status: true, page: { ...theirs, rev: 6, doc: req.json.doc } }));
+    const { call } = await connect(luw.fetch);
+    const r = await call("luw_set_project_page", { project_id: 7, intro: "Two lines." });
+    expect(r.isError).toBeFalsy();
+    const puts = luw.calls.filter((c) => c.method === "PUT");
+    expect(puts.map((p) => p.json.rev)).toEqual([4, 5]);
+    expect(puts[1]!.json.doc).toMatchObject({ title: "Theirs", theme: "dark", intro: "Two lines." });
+  });
+
+  it("keeps words with the picture they followed and a commented picture on the page", () => {
+    const p = (id: string, media: number) => ({ id, k: "pic" as const, media, url: pic(media) });
+    const blocks = [p("a", 1), { id: "t", k: "text" as const, text: "after a" }, p("b", 2), p("c", 3)];
+    const r = ordered(blocks, [p("c", 3), p("a", 1)], new Set(["b"]));
+    expect(r.blocks.map((b) => b.id)).toEqual(["c", "a", "t", "b"]);
+    const w = placeWords(r.blocks, [{ after: "start", title: "Hi" }, { after: "p3", text: "after a" }], (ref) => (ref === "p3" ? "c" : undefined), new Set());
+    expect(w.blocks.map((b) => (b.k === "head" ? "Hi" : b.id))).toEqual(["Hi", "c", "t", "a", "b"]);
+  });
+
+  it("asks the resizer only for Luw.ai's own pictures", () => {
+    expect(small(pic(1), 384)).toBe("https://luvicdn.net/img/luwai/x/1.png?w=384&fm=jpg&q=75");
+    expect(small("https://luvicdn.net/img/luwai/x/1.png?w=10", 200, "png")).toBe("https://luvicdn.net/img/luwai/x/1.png?w=200&fm=png&q=75");
+    expect(small("https://evil.test/a.png", 384)).toBeUndefined();
+    expect(small("https://i.luvicdn.com/luwai/x/v.mp4", 384)).toBeUndefined();
+  });
+});

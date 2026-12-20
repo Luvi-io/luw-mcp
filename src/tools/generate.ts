@@ -163,6 +163,20 @@ function compact(params: Params): Params {
   return Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ""));
 }
 
+/**
+ * The design an edit is made of, as Luw.ai's viewer names it (longcake Generation#link_edit, 2026-12-19): a picture on
+ * Luw.ai's CDN. Luw.ai looks it up among the account's own results by its file, so the edit becomes that design's
+ * newest version on luw.ai; a picture that is no result of theirs (an upload, someone else's) links to nothing.
+ */
+export function editOf(url: string): string | undefined {
+  try {
+    const host = new URL(url).hostname;
+    return host.endsWith("luvicdn.com") || host.endsWith("luvicdn.net") ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** One param set per variation; with an explicit seed, variations use seed, seed+1, … */
 function expand(params: Params, variations = 1): Params[] {
   return Array.from({ length: variations }, (_, i) =>
@@ -316,6 +330,9 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         image: imageInput("The 3D view or base render"),
         prompt: f.prompt,
         reference_images: f.referenceImages,
+        // Render AI's own light settings (longcake big_data time_of_day / lighting), as the luw.ai form has them.
+        time_of_day: z.enum(["Morning", "Afternoon", "Evening", "Night"]).optional().describe("When the photo is taken: Evening is golden hour. Left out, as the view shows it."),
+        lighting: z.enum(["Natural", "Warm", "Cool", "Dramatic"]).optional().describe("The light's character. Left out, as the view shows it."),
         precision: f.precision,
         resolution: f.resolution,
         format: f.format,
@@ -328,7 +345,8 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         ctx.files.resolve(a.image, { signal: ctx.signal }),
         referenceParams(ctx, a.reference_images),
       ]);
-      return generate(ctx, "Render AI", { model: "render", image, ...common(a), ...refs }, a.variations);
+      const light = compact({ time_of_day: a.time_of_day, lighting: a.lighting });
+      return generate(ctx, "Render AI", { model: "render", image, ...common(a), ...refs, big_data: Object.keys(light).length ? light : undefined }, a.variations);
     }),
   );
 
@@ -339,11 +357,24 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       description:
         "Luw.ai Magic Prompt AI: edit any image with a plain-language instruction: \"make the sofa green velvet\", \"add a pendant lamp over the table\", \"turn it into a night scene\". " +
         "Pass products, materials or a mood board as reference_images to place or apply them. For edits restricted to an exact area, use luw_magic_wand. " +
+        // What an edit can't do is from a month of the Luw.ai apps' chats (2026-12-15); changes asked together go in one
+        // edit (the owner, 2026-12-18). The same words as the apps' own assistant (luwi2 lib/agent/tools.ts).
+        "Changes that belong together go in one call: name them all, then look at the result and fix only what is missing. Moving a piece across the room is two calls: remove it, then add it in its new place. " +
+        "When the user drew on the picture (circles, arrows, numbers, a note in red), pass the clean picture as image and their drawn-on copy as marked_image. " +
+        "An edit can't reliably mirror or flip a layout, match exact measurements or make a measured drawing: say so before spending. " +
         "Costs 1 credit per variation (2 at 4k).",
       inputSchema: {
         image: imageInput("Image to edit"),
         prompt: z.string().min(1).max(4000).describe("The edit to make."),
+        marked_image: imageInput(
+          "A copy of image with the user's red marks on it (circles, arrows, numbers, a rough sketch, a boxed note) showing where and what to change; no mark stays in the result",
+        ).optional(),
         reference_images: f.referenceImages,
+        // longcake luw_aspect_ratio: the shapes both of Magic Prompt's engines make.
+        aspect_ratio: z
+          .enum(["auto", "16:9", "9:16", "1:1", "3:2", "2:3", "4:5", "5:4", "21:9"])
+          .optional()
+          .describe("The result's shape. Left out (auto), the image's own."),
         engine: f.engine,
         resolution: f.resolution,
         enhance_prompt: f.enhancePrompt,
@@ -353,11 +384,18 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       annotations: { title: "Edit image", ...GENERATE },
     },
     handler(deps, async (a, ctx) => {
-      const [image, refs] = await Promise.all([
+      const [image, marked_image, refs] = await Promise.all([
         ctx.files.resolve(a.image, { signal: ctx.signal }),
+        ctx.files.resolveOptional(a.marked_image, { signal: ctx.signal }),
         referenceParams(ctx, a.reference_images),
       ]);
-      return generate(ctx, "Magic Prompt AI", { model: "magicprompt", image, ...common(a), ...refs }, a.variations);
+      const shape = a.aspect_ratio && a.aspect_ratio !== "auto" ? a.aspect_ratio : undefined;
+      return generate(
+        ctx,
+        "Magic Prompt AI",
+        { model: "magicprompt", image, marked_image, ...common(a), ...refs, aspect_ratio: shape, edit_of: editOf(image) },
+        a.variations,
+      );
     }),
   );
 
@@ -401,6 +439,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         ...common(a),
         remove: a.remove ? "true" : undefined,
         controlnet: a.keep_structure ? "true" : undefined,
+        edit_of: editOf(image),
       });
     }),
   );
@@ -472,9 +511,11 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       // Only Symphony has the resolutions, so asking for one picks it. There hd is the size, not the scale
       // (longcake Generation.enhance_size: 8 = 8K for 6 credits, 4 = 4K for 2), so a scale never reaches Symphony.
       const symphony = a.engine === "symphony" || a.resolution !== undefined;
+      const image = await ctx.files.resolve(a.image, { signal: ctx.signal });
       return generate(ctx, "Photo Enhance AI", {
         model: "enhance",
-        image: await ctx.files.resolve(a.image, { signal: ctx.signal }),
+        image,
+        edit_of: editOf(image),
         hd: symphony ? { "2k": "2", "4k": "4", "8k": "8" }[a.resolution ?? "2k"] : String(a.scale === 8 ? 4 : (a.scale ?? 2)),
         ...common({ precision: a.precision, engine: symphony ? "symphony" : "aria" }),
       });
@@ -495,12 +536,23 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .max(100)
           .optional()
           .describe("How far to extend each side, as a share of the photo's size: 90+ about 10%, 61-89 about 17%, 60 or less about 25% (default)."),
+        // longcake EXPAND_LEVELS, the luw.ai form's three sizes; it takes the place of precision.
+        size: z
+          .enum(["small", "medium", "large"])
+          .optional()
+          .describe("A wider view than precision gives: small adds about 17% on each side, medium 35%, large 60%. Takes the place of precision."),
         format: f.format,
       },
       annotations: { title: "Expand image", ...GENERATE },
     },
     handler(deps, async (a, ctx) =>
-      generate(ctx, "Expand AI", { model: "expand", image: await ctx.files.resolve(a.image, { signal: ctx.signal }), precise: a.precision, format: a.format }),
+      generate(ctx, "Expand AI", {
+        model: "expand",
+        image: await ctx.files.resolve(a.image, { signal: ctx.signal }),
+        precise: a.precision,
+        expand_level: a.size && { small: "min", medium: "normal", large: "max" }[a.size],
+        format: a.format,
+      }),
     ),
   );
 
@@ -745,6 +797,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         'In the prompt call the video "Video 1". Say what Video 1 is now (a grey 3D previs, a phone video of a room, a render), then what it ' +
         "becomes or what changes, with materials and light, naming what each shape or colour really is when that isn't clear (the red figures " +
         "are players in red kits), then that the camera movement, framing, positions and timing of Video 1 stay. Keep it short and plain. " +
+        'Pictures of what to put in it (a sofa, a material, a person, a look) go in reference_images; the prompt calls the first "Image 1". ' +
         `Credits go by the video's length, the resolution and the model, rounded up; for 10 seconds: ${videoEditPrices(10)}. ` +
         "Tell the user the price and let them choose the model and resolution before running it. " +
         "Takes several minutes — expect a processing_url to collect with luw_get_result.",
@@ -763,18 +816,22 @@ export function registerGenerateTools(server: Server, deps: Deps) {
             "Use symphony only when the user chose it in this conversation; otherwise ask them first, with both prices.",
         ),
         sound: z.boolean().optional().describe("false for a silent film. Default: with sound, at no extra cost."),
-        aspect_ratio: z
-          .enum(["16:9", "9:16", "1:1", "21:9", "4:5"])
+        // longcake 21d187ce (2026-12-19): extra_image_1..6, "Image 1" to the engine; neither engine bills them. An edit keeps
+        // the film's own shape on both engines (57a04623), so there is no aspect_ratio: it was read only for task=reference.
+        reference_images: z
+          .array(imageInput("Reference picture"))
+          .max(6)
           .optional()
-          .describe("symphony only: the film's shape (4:5 comes out 3:4). Left out, the model decides."),
+          .describe('Up to 6 pictures to use in the change (a sofa, a material, a person, a style), "Image 1" onward in the prompt.'),
         thumbnail: imageInput("Optional picture for the film's card in the user's Luw.ai library").optional(),
       },
       annotations: { title: "Video edit", ...GENERATE },
     },
     handler(deps, async (a, ctx) => {
-      const [video_url, thumbnail] = await Promise.all([
+      const [video_url, thumbnail, refs] = await Promise.all([
         ctx.files.resolve(a.video, { signal: ctx.signal }),
         ctx.files.resolveOptional(a.thumbnail, { signal: ctx.signal }),
+        referenceParams(ctx, a.reference_images),
       ]);
       return generate(ctx, "Video Edit AI", {
         model: "videoedit",
@@ -783,7 +840,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         resolution: a.resolution,
         // Luw.ai's switch: audio "0" is silent, anything else has sound.
         audio: a.sound === false ? "0" : undefined,
-        aspect_ratio: a.aspect_ratio,
+        ...refs,
         thumbnail,
       });
     }),

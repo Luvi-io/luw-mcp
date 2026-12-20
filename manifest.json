@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "luw",
   "display_name": "Luw.ai",
-  "version": "0.3.36",
+  "version": "0.3.37",
   "description": "AI interior, exterior & landscape design, photoreal renders, image editing, video and 3D — right inside Claude.",
   "long_description": "The official Luw.ai extension. Redesign rooms and facades in any style, virtually stage empty rooms, turn sketches and 3D views into photorealistic renders, edit images with a sentence, swap materials, remove backgrounds or furniture, upscale, animate designs into cinematic videos, generate 3D models from photos, and ask ArchiGPT for expert architecture advice. Drop in local images — they are uploaded automatically — and see results right in the chat.",
   "author": {
@@ -71,7 +71,12 @@
     { "name": "luw_list_options", "description": "Styles, room types, camera motions, materials, video credits" },
     { "name": "luw_run_model", "description": "Call any Luw.ai model with raw parameters" },
     { "name": "luw_personas", "description": "Manage personas and their training images" },
-    { "name": "luw_projects", "description": "Manage projects, folders and media" }
+    { "name": "luw_projects", "description": "Manage projects, folders and media" },
+    { "name": "luw_find_designs", "description": "Find the user's own designs and favorites, with small pictures" },
+    { "name": "luw_list_projects", "description": "List projects and whether their pages are published" },
+    { "name": "luw_get_project", "description": "A project's designs and its page as it is now" },
+    { "name": "luw_add_to_project", "description": "Put designs into a project, or a new one" },
+    { "name": "luw_set_project_page", "description": "Lay out a project's page: order, cover, look, notes, titles, contact, colour" }
   ],
   "tools_generated": false,
   "keywords": ["interior design", "architecture", "rendering", "real estate", "virtual staging", "image editing", "3d", "video"],
