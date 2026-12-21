@@ -439,13 +439,13 @@ describe("generation", () => {
     ]);
   });
 
-  it("asks Magic Prompt for 4K with uhd=1, the switch the backend reads", async () => {
+  it("asks Magic Prompt for its size as resolution, the field luw.ai's forms send", async () => {
     const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
     const { call } = await connect(luw.fetch);
     await call("luw_edit_image", { image: "https://example.com/p.jpg", prompt: "night scene", resolution: "4k" });
     await call("luw_edit_image", { image: "https://example.com/p.jpg", prompt: "night scene", resolution: "2k" });
     expect(luw.generates().map((g) => g.json)).toEqual([
-      { model: "magicprompt", image: "https://example.com/p.jpg", prompt: "night scene", luwmodel: "symphony-3", uhd: 1 },
+      { model: "magicprompt", image: "https://example.com/p.jpg", prompt: "night scene", luwmodel: "symphony-3", resolution: "4K" },
       { model: "magicprompt", image: "https://example.com/p.jpg", prompt: "night scene", luwmodel: "symphony-3" },
     ]);
   });
@@ -486,52 +486,101 @@ describe("generation", () => {
     ]);
   });
 
-  it("asks Render, Interior and Exterior AI for 4K with uhd=1, as the luw.ai form does, and 2K with nothing", async () => {
+  it("asks Render, Interior and Exterior AI for 4K as resolution, as the luw.ai form does, and 2K with nothing", async () => {
     const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
     const { client, call } = await connect(luw.fetch);
     const image = "https://example.com/p.jpg";
     const tools = (await client.listTools()).tools;
     for (const name of ["luw_render", "luw_interior_design", "luw_exterior_design"]) {
       const tool = tools.find((t) => t.name === name)!;
-      expect((tool.inputSchema.properties as any).resolution.enum).toEqual(["2k", "4k"]);
-      expect(tool.description).toContain("Costs 1 credit per variation (2 at 4k).");
+      expect((tool.inputSchema.properties as any).resolution.enum).toEqual(["1k", "2k", "4k", "8k"]);
+      expect(tool.description).toContain("Costs 1 credit per variation (2 at 4k, 6 at 8k).");
       await call(name, { image, resolution: "4k" });
       await call(name, { image, resolution: "2k" });
       await call(name, { image });
     }
     expect(luw.generates().map((g) => g.json)).toEqual([
-      { model: "render", image, uhd: 1 },
+      { model: "render", image, resolution: "4K" },
       { model: "render", image },
       { model: "render", image },
-      { model: "interior", image, luwmodel: "symphony-3", uhd: 1 },
+      { model: "interior", image, luwmodel: "symphony-3", resolution: "4K" },
       { model: "interior", image, luwmodel: "symphony-3" },
       { model: "interior", image, luwmodel: "symphony-3" },
-      { model: "exterior", image, luwmodel: "symphony-3", uhd: 1 },
+      { model: "exterior", image, luwmodel: "symphony-3", resolution: "4K" },
       { model: "exterior", image, luwmodel: "symphony-3" },
       { model: "exterior", image, luwmodel: "symphony-3" },
     ]);
   });
 
-  it("offers 4K only where the luw.ai form has the switch", async () => {
-    // Render, Interior, Exterior, Magic Prompt and Photo Enhance have it; Landscape, for one, has no 4K switch on luw.ai.
+  it("offers a size only where the luw.ai form has the row", async () => {
+    // The picture tools' size row (luwi2 lib/tools/size.ts) and Photo Enhance's own; Magic Wand's result is pasted back
+    // at the photo's own size and Landscape has no row, so neither takes one.
     // Video AI's and Video Edit AI's resolution is a video's (480p to 4k), its own list; Video Enhance AI's is 1080p or 4k.
     const { client } = await connect(fakeLuw().fetch);
     const tools = (await client.listTools()).tools;
     const with4k = tools.filter((t) => (t.inputSchema.properties as any)?.resolution).map((t) => t.name);
     expect(with4k.sort()).toEqual([
+      "luw_background",
       "luw_edit_image",
       "luw_edit_video",
       "luw_enhance_video",
       "luw_exterior_design",
+      "luw_generate_image",
       "luw_generate_video",
       "luw_interior_design",
+      "luw_remove_furniture",
       "luw_render",
+      "luw_sketch_to_render",
       "luw_upscale_image",
     ]);
     for (const name of ["luw_edit_video", "luw_generate_video"]) {
       expect((tools.find((t) => t.name === name)!.inputSchema.properties as any).resolution.enum).toEqual(["480p", "720p", "1080p", "4k"]);
     }
     expect((tools.find((t) => t.name === "luw_enhance_video")!.inputSchema.properties as any).resolution.enum).toEqual(["1080p", "4k"]);
+  });
+
+  it("sends 1k, 4k and 8k as resolution and 2k as nothing; Sketch and Fluw stop at 4k; a cut-out and an svg take no size", async () => {
+    // 2k is the default: sent as nothing, a free account gets its own size instead of a refusal. Luw.ai caps a size to
+    // what the engine makes and refuses a free account more than its own size (longcake Generation.image_size).
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
+    const { client, call } = await connect(luw.fetch);
+    const tools = (await client.listTools()).tools;
+    const sizes = (name: string) => (tools.find((t) => t.name === name)!.inputSchema.properties as any).resolution.enum;
+    // An older client's 2k and 4k stay: ChatGPT keeps a tool's old definition until its daily scan.
+    for (const name of ["luw_interior_design", "luw_exterior_design", "luw_render", "luw_edit_image", "luw_remove_furniture", "luw_background"]) {
+      expect(sizes(name)).toEqual(["1k", "2k", "4k", "8k"]);
+    }
+    expect(sizes("luw_sketch_to_render")).toEqual(["1k", "2k", "4k"]);
+    expect(sizes("luw_generate_image")).toEqual(["1k", "2k", "4k"]);
+    expect(tools.find((t) => t.name === "luw_remove_furniture")!.description).toContain("Costs 1 credit (2 at 4k, 6 at 8k).");
+    expect(tools.find((t) => t.name === "luw_generate_image")!.description).toContain("Costs 2 credits per image (3 at 4k).");
+    expect(tools.find((t) => t.name === "luw_sketch_to_render")!.description).toContain("Costs 1 credit per variation (2 at 4k).");
+
+    const image = "https://example.com/p.jpg";
+    await call("luw_interior_design", { image, resolution: "8k" });
+    await call("luw_interior_design", { image, resolution: "1k", engine: "aria" });
+    await call("luw_sketch_to_render", { image, resolution: "4k" });
+    await call("luw_remove_furniture", { image, resolution: "8k", precision: 80 });
+    await call("luw_remove_furniture", { image, resolution: "2k" });
+    await call("luw_background", { image, prompt: "on a marble counter", resolution: "4k" });
+    await call("luw_background", { image, resolution: "4k" });
+    await call("luw_generate_image", { prompt: "a villa", resolution: "4k" });
+    await call("luw_generate_image", { prompt: "a villa", resolution: "4k", format: "svg" });
+    expect(luw.generates().map((g) => g.json)).toEqual([
+      { model: "interior", image, luwmodel: "symphony-3", resolution: "8K" },
+      { model: "interior", image, resolution: "1K" },
+      { model: "sketch", image, luwmodel: "symphony-3", resolution: "4K" },
+      { model: "removefurniture", image, precise: 80, resolution: "8K" },
+      { model: "removefurniture", image },
+      { model: "changebg", image, prompt: "on a marble counter", luwmodel: "symphony-3", resolution: "4K" },
+      { model: "removebg", image, luwmodel: "symphony-3" },
+      { model: "fluw", prompt: "a villa", resolution: "4K" },
+      { model: "fluwvector", prompt: "a villa" },
+    ]);
+    // A size the tool does not list is refused before anything is spent.
+    const tooBig = await call("luw_sketch_to_render", { image, resolution: "8k" });
+    expect(tooBig.isError).toBe(true);
+    expect(luw.generates()).toHaveLength(9);
   });
 
   it("runs on Symphony unless Aria is picked, 3DGen on Aria, and sends no model to tools that have none", async () => {

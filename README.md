@@ -303,20 +303,20 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 
 | Tool | What it does | Credits |
 |---|---|---|
-| `luw_interior_design` | Redesign a room in any style; `empty_room` for virtual staging; 2K/4K | 1 (2 at 4K) |
-| `luw_exterior_design` | Redesign a facade or building exterior; 2K/4K | 1 (2 at 4K) |
-| `luw_sketch_to_render` | Sketch or drawing to photoreal render | 1 |
-| `luw_render` | 3D, CAD or clay view to photoreal render, with a time of day and a light; 2K/4K | 1 (2 at 4K) |
-| `luw_edit_image` | Edit any image with a sentence (Magic Prompt), with the user's drawn-on copy (`marked_image`) and a shape (`aspect_ratio`); 2K/4K | 1 (2 at 4K) |
+| `luw_interior_design` | Redesign a room in any style; `empty_room` for virtual staging; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
+| `luw_exterior_design` | Redesign a facade or building exterior; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
+| `luw_sketch_to_render` | Sketch or drawing to photoreal render; 1K to 4K | 1 (2 at 4K) |
+| `luw_render` | 3D, CAD or clay view to photoreal render, with a time of day and a light; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
+| `luw_edit_image` | Edit any image with a sentence (Magic Prompt), with the user's drawn-on copy (`marked_image`) and a shape (`aspect_ratio`); 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_magic_wand` | Masked edit: replace, remove, or apply a material | 1 |
 | `luw_landscape_design` | Gardens and outdoor areas, matched to climate and sun | 1 |
 | `luw_upscale_image` | Enhance and enlarge 2/3/4×, or to 2K/4K/8K with Symphony | 1 (2 at 4K, 6 at 8K) |
 | `luw_expand_image` | Outpaint a cropped photo to a wider view, up to about 60% on each side | 1 |
-| `luw_remove_furniture` | Empty a furnished room | 1 |
+| `luw_remove_furniture` | Empty a furnished room; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_vectorize_image` | Photo or drawing to SVG | 1 (2 with Symphony) |
-| `luw_background` | Remove a background, or replace it with a generated scene | 1 |
+| `luw_background` | Remove a background, or replace it with a generated scene (1K to 8K) | 1 (2 at 4K, 6 at 8K) |
 | `luw_segment` | Object masks (all objects, or by prompt) as image URLs | 1 |
-| `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors | 2 |
+| `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors; 1K to 4K | 2 (3 at 4K) |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
 | `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image`; Aria 4 to 12 s and Symphony 4 to 15 s at 480p to 1080p, Orpheus 4 to 30 s at 720p to 4K | 20 (10 with Aria) for 8 s at 1080p; other lengths, sizes and Orpheus as `luw_list_options` `video_models` lists |
 | `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed, with up to 6 reference pictures; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |

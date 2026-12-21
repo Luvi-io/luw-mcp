@@ -46,6 +46,26 @@ const engineField = (fallback: (typeof ENGINES)[number], text: string, engines: 
   // The default sits inside the preprocess: outside it, the JSON schema clients read loses "default".
   z.preprocess((v) => (v === "nano-banana-2" ? "symphony" : v), z.enum(engines).default(fallback)).describe(text);
 
+/**
+ * The picture's size, as the luw.ai forms offer it (luwi2 lib/tools/size.ts). Luw.ai holds the rules: it caps a size to
+ * what the engine makes (aria 4K, symphony 8K; Sketch and Fluw 4K on both) and refuses a free account more than its own
+ * size before charging (longcake Generation.image_size / size_refusal). `upTo8k` lists 8k; `aria` says the tool's aria
+ * stops at 4k; `free` is what a free account gets.
+ */
+const sizeField = (o: { upTo8k: boolean; aria?: boolean; free?: "1k" | "2k" }) =>
+  z
+    .enum(o.upTo8k ? ["1k", "2k", "4k", "8k"] : ["1k", "2k", "4k"])
+    .optional()
+    .describe(
+      "Picture size: 1k, 2k (the default)" +
+        (o.upTo8k ? `, 4k (+1 credit) or 8k${o.aria ? " with symphony (+5 credits; aria stops at 4k)" : " (+5 credits)"}` : " or 4k (+1 credit)") +
+        `. Free accounts get ${o.free ?? "1k"}; larger sizes are on paid plans.` +
+        (o.upTo8k ? " 8k comes as a JPEG and can take a few minutes." : ""),
+    );
+
+/** The credits a size adds, for a tool's description: "2 at 4k, 6 at 8k". */
+const sizeCredits = (base: number, upTo8k: boolean) => `${base + 1} at 4k${upTo8k ? `, ${base + 5} at 8k` : ""}`;
+
 const f = {
   prompt: z.string().max(4000).optional().describe("What you want, in plain language."),
   styles: z
@@ -105,11 +125,6 @@ const f = {
       "If the user picked a model earlier in this conversation, use that one.",
   ),
   format: z.enum(["jpg", "png", "webp"]).optional().describe("Output image format."),
-  // Render, Interior, Exterior and Magic Prompt AI: the luw.ai form's 4K switch, sent by common() as uhd=1.
-  resolution: z
-    .enum(["2k", "4k"])
-    .optional()
-    .describe("Output resolution: 2k (default; free accounts get about 1k) or 4k (2 credits)."),
   variations: z
     .number()
     .int()
@@ -142,9 +157,9 @@ function common(a: CommonArgs): Params {
     // Aria is no luwmodel. Only luw_generate_video's engine lists orpheus (Luw.ai reads exactly orpheus-1 as Orpheus).
     luwmodel: a.engine === "symphony" ? "symphony-3" : a.engine === "orpheus" ? "orpheus-1" : undefined,
     format: a.format,
-    // The 4K switch is uhd=1 (longcake Generation.uhd?); Magic Prompt never read hd, so "4k" came back 2K.
-    // 2K is the backend default, so "2k" sends nothing.
-    uhd: a.resolution === "4k" ? 1 : undefined,
+    // The picture's size, as luw.ai's forms send it (longcake Generation.resolution_param; uhd=1, sent before 0.3.38, still
+    // means 4K there). 2k is the default, so it sends nothing: a free account then gets its own size, never a refusal.
+    resolution: a.resolution && a.resolution !== "2k" ? a.resolution.toUpperCase() : undefined,
   };
 }
 
@@ -200,7 +215,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       description:
         "Luw.ai Interior AI: redesign an interior photo — home, office, shop, hotel — in any style while keeping the room's architecture. " +
         "Restyles furniture, materials, colors and lighting. Set empty_room=true to furnish an empty room or turn it into another room type (virtual staging). " +
-        "Costs 1 credit per variation (2 at 4k).",
+        `Costs 1 credit per variation (${sizeCredits(1, true)}).`,
       inputSchema: {
         image: imageInput("Photo of the room"),
         prompt: f.prompt,
@@ -211,7 +226,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         reference_images: f.referenceImages,
         precision: f.designPrecision,
         engine: f.engine,
-        resolution: f.resolution,
+        resolution: sizeField({ upTo8k: true, aria: true }),
         enhance_prompt: f.designEnhancePrompt,
         format: f.format,
         variations: f.variations,
@@ -248,7 +263,8 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       title: "Exterior design (Exterior AI)",
       description:
         "Luw.ai Exterior AI: redesign a building exterior or facade photo — houses, villas, apartments, commercial buildings — in a new architectural style, " +
-        "with new materials, colors and landscaping, keeping the structure. Costs 1 credit per variation (2 at 4k).",
+        "with new materials, colors and landscaping, keeping the structure. " +
+        `Costs 1 credit per variation (${sizeCredits(1, true)}).`,
       inputSchema: {
         image: imageInput("Photo of the building"),
         prompt: f.prompt,
@@ -261,7 +277,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         reference_images: f.referenceImages,
         precision: f.designPrecision,
         engine: f.engine,
-        resolution: f.resolution,
+        resolution: sizeField({ upTo8k: true, aria: true }),
         enhance_prompt: f.designEnhancePrompt,
         format: f.format,
         variations: f.variations,
@@ -289,7 +305,8 @@ export function registerGenerateTools(server: Server, deps: Deps) {
     {
       title: "Sketch to render (Sketch AI)",
       description:
-        "Luw.ai Sketch AI: turn a hand sketch, line drawing, floor-plan perspective or rough draft into a photorealistic render. Costs 1 credit per variation.",
+        "Luw.ai Sketch AI: turn a hand sketch, line drawing, floor-plan perspective or rough draft into a photorealistic render. " +
+        `Costs 1 credit per variation (${sizeCredits(1, false)}).`,
       inputSchema: {
         image: imageInput("The sketch or drawing"),
         prompt: f.prompt,
@@ -304,6 +321,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .optional()
           .describe("How freely the prompt enhancer writes: 90 = precise, 75 = balanced, 40 = creative. Only used with enhance_prompt."),
         engine: f.engine,
+        resolution: sizeField({ upTo8k: false }),
         enhance_prompt: f.enhancePrompt,
         format: f.format,
         variations: f.variations,
@@ -325,7 +343,8 @@ export function registerGenerateTools(server: Server, deps: Deps) {
     {
       title: "Photorealistic render (Render AI)",
       description:
-        "Luw.ai Render AI: turn a 3D model view, CAD/BIM screenshot, clay render or basic visualization into a photorealistic architectural render. Costs 1 credit per variation (2 at 4k).",
+        "Luw.ai Render AI: turn a 3D model view, CAD/BIM screenshot, clay render or basic visualization into a photorealistic architectural render. " +
+        `Costs 1 credit per variation (${sizeCredits(1, true)}).`,
       inputSchema: {
         image: imageInput("The 3D view or base render"),
         prompt: f.prompt,
@@ -334,7 +353,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         time_of_day: z.enum(["Morning", "Afternoon", "Evening", "Night"]).optional().describe("When the photo is taken: Evening is golden hour. Left out, as the view shows it."),
         lighting: z.enum(["Natural", "Warm", "Cool", "Dramatic"]).optional().describe("The light's character. Left out, as the view shows it."),
         precision: f.precision,
-        resolution: f.resolution,
+        resolution: sizeField({ upTo8k: true }),
         format: f.format,
         variations: f.variations,
       },
@@ -362,7 +381,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         "Changes that belong together go in one call: name them all, then look at the result and fix only what is missing. Moving a piece across the room is two calls: remove it, then add it in its new place. " +
         "When the user drew on the picture (circles, arrows, numbers, a note in red), pass the clean picture as image and their drawn-on copy as marked_image. " +
         "An edit can't reliably mirror or flip a layout, match exact measurements or make a measured drawing: say so before spending. " +
-        "Costs 1 credit per variation (2 at 4k).",
+        `Costs 1 credit per variation (${sizeCredits(1, true)}).`,
       inputSchema: {
         image: imageInput("Image to edit"),
         prompt: z.string().min(1).max(4000).describe("The edit to make."),
@@ -376,7 +395,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .optional()
           .describe("The result's shape. Left out (auto), the image's own."),
         engine: f.engine,
-        resolution: f.resolution,
+        resolution: sizeField({ upTo8k: true, aria: true }),
         enhance_prompt: f.enhancePrompt,
         format: f.format,
         variations: f.variations,
@@ -560,15 +579,20 @@ export function registerGenerateTools(server: Server, deps: Deps) {
     "luw_remove_furniture",
     {
       title: "Empty a room",
-      description: "Luw.ai Remove Furniture AI: remove the furniture from a room photo, keeping walls, floor and windows. Costs 1 credit.",
-      inputSchema: { image: imageInput("Photo of the furnished room"), precision: f.precision, format: f.format },
+      description: `Luw.ai Remove Furniture AI: remove the furniture from a room photo, keeping walls, floor and windows. Costs 1 credit (${sizeCredits(1, true)}).`,
+      inputSchema: {
+        image: imageInput("Photo of the furnished room"),
+        precision: f.precision,
+        resolution: sizeField({ upTo8k: true, free: "2k" }),
+        format: f.format,
+      },
       annotations: { title: "Remove furniture", ...GENERATE },
     },
     handler(deps, async (a, ctx) =>
       generate(ctx, "Remove Furniture AI", {
         model: "removefurniture",
         image: await ctx.files.resolve(a.image, { signal: ctx.signal }),
-        precise: a.precision,
+        ...common({ precision: a.precision, resolution: a.resolution }),
         format: a.format,
       }),
     ),
@@ -602,11 +626,16 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       title: "Remove or replace background",
       description:
         "Luw.ai Change Background: cut out a product/object from its background (transparent PNG) — or, with a prompt, place it in a new generated scene for marketing shots " +
-        '("on a marble kitchen counter, morning light"). Omit prompt to just remove the background. Costs 1 credit.',
+        '("on a marble kitchen counter, morning light"). Omit prompt to just remove the background. ' +
+        `Costs 1 credit (with a prompt, ${sizeCredits(1, true)}).`,
       inputSchema: {
         image: imageInput("Product or object photo"),
         prompt: z.string().max(4000).optional().describe("New background to generate. Leave empty to remove the background."),
         engine: f.engine,
+        resolution: sizeField({ upTo8k: true, aria: true, free: "2k" }).describe(
+          "With a prompt: picture size 1k, 2k (the default), 4k (+1 credit) or 8k with symphony (+5 credits; aria stops at 4k). " +
+            "Free accounts get 2k; larger sizes are on paid plans. A cut-out (no prompt) keeps the photo's size.",
+        ),
         enhance_prompt: f.enhancePrompt,
       },
       annotations: { title: "Background", ...GENERATE },
@@ -654,7 +683,8 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       title: "Text to image (Fluw AI)",
       description:
         "Luw.ai Fluw AI: generate a photorealistic image or illustration from a text prompt (optionally guided by an input image) — concept art, interiors, products, marketing visuals. " +
-        'Set format="svg" for a vector illustration (Fluw Vector AI). Costs 2 credits per image.',
+        'Set format="svg" for a vector illustration (Fluw Vector AI). ' +
+        `Costs 2 credits per image (${sizeCredits(2, false)}).`,
       inputSchema: {
         prompt: z.string().min(1).max(4000).describe("What to generate."),
         aspect_ratio: z
@@ -663,6 +693,9 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .describe("Picture shape; 3:2 and 2:3 come out as 4:3 and 3:4."),
         styles: f.styles,
         image: imageInput("Optional guide image").optional(),
+        resolution: sizeField({ upTo8k: false, free: "2k" }).describe(
+          "Picture size: 1k, 2k (the default) or 4k (+1 credit). Free accounts get 2k; 4k is on paid plans. svg ignores it.",
+        ),
         enhance_prompt: f.enhancePrompt,
         seed: f.seed,
         format: z
