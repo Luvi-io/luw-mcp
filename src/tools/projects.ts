@@ -35,8 +35,8 @@ type PicBlock = {
 };
 type TextBlock = { id: string; k: "text"; text: string };
 type HeadBlock = { id: string; k: "head"; title: string; meta: string; text: string };
-/** What else a page holds (luwi2 lib/present/types: an offer, the brief): kept where it is, never rewritten here. */
-type OtherBlock = { id: string; k: "offer" | "brief"; title?: string; [more: string]: unknown };
+/** What else a page holds (luwi2 lib/present/types: an offer, the brief, the materials, whatever comes next): kept where it is, never rewritten here. */
+type OtherBlock = { id: string; k: "offer" | "brief" | "mat"; title?: string; [more: string]: unknown };
 type Block = PicBlock | TextBlock | HeadBlock | OtherBlock;
 type Paint = { bg?: string; font?: string };
 type Doc = {
@@ -300,8 +300,8 @@ export function placeWords(blocks: Block[], given: Words, at: (ref: string) => s
   let owner: string | null = null;
   for (const b of blocks) {
     if (b.k === "pic") owner = b.id;
-    // Words clients commented on that were left out, an offer and the brief stay after the picture they followed.
-    else if (b.k === "offer" || b.k === "brief" || (!used.has(b.id) && noted.has(b.id))) put(owner, b);
+    // Words clients commented on that were left out, and every block that is not words (an offer, the brief, materials) stay after the picture they followed.
+    else if ((b.k !== "head" && b.k !== "text") || (!used.has(b.id) && noted.has(b.id))) put(owner, b);
   }
   return { blocks: [...(after.get(null) ?? []), ...pics.flatMap((b) => [b, ...(after.get(b.id) ?? [])])], lost };
 }

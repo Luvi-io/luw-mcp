@@ -150,9 +150,9 @@ describe("project tools", () => {
 
   it("keeps an offer and the brief where they were when the words are laid out again", () => {
     const pic = (id: string) => ({ id, k: "pic" as const, media: 1, url: `https://i.luvicdn.com/${id}.png` });
-    const blocks = [{ id: "br", k: "brief" as const, rooms: "3" }, pic("a"), { id: "t", k: "text" as const, text: "old" }, { id: "of", k: "offer" as const, title: "Fee", lines: [] }, pic("b")];
+    const blocks = [{ id: "br", k: "brief" as const, rooms: "3" }, pic("a"), { id: "t", k: "text" as const, text: "old" }, { id: "of", k: "offer" as const, title: "Fee", lines: [] }, pic("b"), { id: "ma", k: "mat" as const, title: "", items: [] }];
     const w = placeWords(blocks as never, [{ after: "start", title: "Hi" }], () => undefined, new Set());
-    expect(w.blocks.map((b) => b.id)).toEqual([expect.any(String), "br", "a", "of", "b"]);
+    expect(w.blocks.map((b) => b.id)).toEqual([expect.any(String), "br", "a", "of", "b", "ma"]);
   });
 
   it("asks the resizer only for Luw.ai's own pictures", () => {
