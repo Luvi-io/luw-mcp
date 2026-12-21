@@ -406,7 +406,7 @@ async function savePage(ctx: ToolContext, id: number, change: (was: Doc, had: Pa
   for (let tries = 0; ; tries++) {
     const doc = await change(had?.doc ?? (await first()), had);
     try {
-      const body = await ctx.client.request<{ page: Page }>("PUT", `/board_pages/${id}`, { json: { doc, rev: had?.rev ?? 0 }, signal: ctx.signal });
+      const body = await ctx.client.request<{ page: Page }>("PUT", `/board_pages/${id}`, { json: { doc, rev: had?.rev ?? 0, by: "ai" }, signal: ctx.signal });
       return body.page;
     } catch (error) {
       const page = error instanceof LuwApiError && (error.details as { error?: string; page?: Page } | undefined)?.error === "stale" ? (error.details as { page: Page }).page : null;
