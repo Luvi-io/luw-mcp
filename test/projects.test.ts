@@ -1,4 +1,6 @@
+import jpeg from "jpeg-js";
 import { describe, expect, it } from "vitest";
+import { TILE } from "../src/sheet.js";
 import { ordered, placeWords, small } from "../src/tools/projects.js";
 import { connect, fakeLuw, textOf } from "./helpers.js";
 
@@ -44,6 +46,22 @@ describe("project tools", () => {
       { n: 2, picture: pic(3), before: pic(2), tool: "exterior", made: "2026-12-18" },
     ]);
     expect(luw.calls[0]!.url.search).toBe("?limit=24&page=1");
+  });
+
+  it("shows the designs as one picture, a sheet of tiles, however many there are", async () => {
+    // A client takes few pictures in a message and in a conversation (claude.ai 20 a message): one a call.
+    const grey = jpeg.encode({ data: new Uint8Array(252 * 188 * 4).fill(128), width: 252, height: 188 }, 80).data;
+    const luw = fakeLuw()
+      .on("GET", "/generations/Exterior", () => ({ status: true, generations: [1, 2, 3].map((n) => ({ output: pic(n), data: "{}", created_at: "2026-12-19T10:00:00Z" })) }))
+      .on("GET", /^https:\/\/luvicdn\.net\/img\//, () => new Response(new Uint8Array(grey), { headers: { "content-type": "image/jpeg" } }));
+    const { call } = await connect(luw.fetch, { inlineImages: true });
+    const r = await call("luw_find_designs", { tool: "Exterior" });
+    const images = r.content.filter((c) => c.type === "image") as { data: string; mimeType: string }[];
+    expect(images).toHaveLength(1);
+    expect(images[0]!.mimeType).toBe("image/jpeg");
+    const sheet = jpeg.decode(Buffer.from(images[0]!.data, "base64"), { useTArray: true });
+    expect([sheet.width, sheet.height]).toEqual([3 * TILE.w, TILE.h]);
+    expect(luw.calls.filter((c) => c.url.hostname === "luvicdn.net").map((c) => c.url.search)).toEqual(Array(3).fill("?w=252&h=188&fit=crop&fm=jpg&q=75"));
   });
 
   it("adds designs to a new project once each and answers with their project ids", async () => {

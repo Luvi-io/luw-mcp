@@ -4,6 +4,7 @@ import { LuwApiError, type Params } from "../client.js";
 import { handler, type Deps, type Server, type ToolContext } from "../context.js";
 import { InputError } from "../files.js";
 import { assetUrl, parseData } from "../resources.js";
+import { readTile, sheetOf, TILE } from "../sheet.js";
 
 // A Luw.ai project (a "board" in the API) and its page: the pictures laid out as one page the user shows clients with a
 // link or publishes as a website. These are the tools luw.ai's own assistant has inside a project (luwi2
@@ -90,12 +91,12 @@ export function fileOf(url: unknown): string | undefined {
 const RASTER = /\.(jpe?g|png|webp|avif)$/i;
 
 /** A small copy of a Luw.ai picture from its resizer (luwi2 lib/media/cdn.ts), or nothing for another file. */
-export function small(url: string, w: number, format = "jpg"): string | undefined {
+export function small(url: string, w: number, format = "jpg", h?: number): string | undefined {
   try {
     const u = new URL(url);
     if (!RASTER.test(u.pathname)) return undefined;
     const key = u.hostname === "i.luvicdn.com" ? u.pathname : u.hostname === "luvicdn.net" && u.pathname.startsWith("/img/") ? u.pathname.slice(4) : null;
-    return key ? `https://luvicdn.net/img${key}?w=${w}&fm=${format}&q=75` : undefined;
+    return key ? `https://luvicdn.net/img${key}?w=${w}${h ? `&h=${h}&fit=crop` : ""}&fm=${format}&q=75` : undefined;
   } catch {
     return undefined;
   }
@@ -120,25 +121,27 @@ async function ratioOf(ctx: ToolContext, url: string): Promise<number | undefine
   }
 }
 
-/** Small copies of pictures for the model to look at, each after its label; a picture that can't be fetched is left out. */
+/** The pictures for the model to look at as one sheet, each tile marked with its label (src/sheet.ts); nothing when
+ *  none of them can be fetched (a sheet of grey tiles is nothing to choose by). */
 async function pictures(ctx: ToolContext, items: { label: string; url: string }[]): Promise<CallToolResult["content"]> {
-  if (!ctx.config.inlineImages) return [];
-  const shown = await Promise.all(
-    items.slice(0, SHOWN).map(async ({ label, url }) => {
-      const copy = small(url, 384);
+  if (!ctx.config.inlineImages || !items.length) return [];
+  const list = items.slice(0, SHOWN);
+  const tiles = await Promise.all(
+    list.map(async ({ url }) => {
+      const copy = small(url, TILE.w - 4, "jpg", TILE.h - 4);
       if (!copy) return null;
       try {
         const response = await ctx.fetch(copy, { signal: ctx.signal });
-        const type = (response.headers.get("content-type") ?? "").split(";")[0]!.trim();
-        if (!response.ok || !type.startsWith("image/")) return null;
-        const data = Buffer.from(await response.arrayBuffer());
-        return data.length > 400_000 ? null : { label, data: data.toString("base64"), type };
+        if (!response.ok) return null;
+        const data = new Uint8Array(await response.arrayBuffer());
+        return data.length > 400_000 ? null : readTile(data);
       } catch {
         return null;
       }
     }),
   );
-  return shown.flatMap((x) => (x ? [{ type: "text" as const, text: x.label }, { type: "image" as const, data: x.data, mimeType: x.type }] : []));
+  if (!tiles.some(Boolean)) return [];
+  return [{ type: "image", data: sheetOf(tiles, list.map((x) => x.label)).toString("base64"), mimeType: "image/jpeg" }];
 }
 
 /* ── Designs: what the user made ── */
@@ -420,7 +423,7 @@ export function registerProjectTools(server: Server, deps: Deps) {
       title: "Find the user's designs",
       description:
         "Use this to find the user's own designs in Luw.ai (what they made with each tool, or their favorites), newest first, to choose some for a project or its page. " +
-        `Free. Answers with up to ${SHOWN} designs, numbered, each with its picture's link, and a small copy of each picture after its number: ` +
+        `Free. Answers with up to ${SHOWN} designs, numbered, each with its picture's link, and one picture: a sheet of them, each marked with its number: ` +
         "choose by what you see, not by the prompts. `more` says there is a next page. Not for results made in this conversation: their links are already known.",
       inputSchema: {
         tool: z
@@ -497,7 +500,7 @@ export function registerProjectTools(server: Server, deps: Deps) {
     {
       title: "Open a project",
       description:
-        "Use this to see one project: its designs (an id each, p123), a small copy of each picture after its id, and its page as it is now (title, intro, look, pictures in order, notes, words between them, the name and contact at the end, published or not). Free. " +
+        "Use this to see one project: its designs (an id each, p123), one picture of them (a sheet, each marked with its id), and its page as it is now (title, intro, look, pictures in order, notes, words between them, the name and contact at the end, published or not). Free. " +
         "Look at the pictures before writing notes or choosing an order.",
       inputSchema: { project_id: projectId },
       annotations: { title: "Open project", ...READ },
