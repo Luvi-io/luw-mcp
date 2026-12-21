@@ -290,6 +290,41 @@ describe("generation", () => {
     expect(luw.calls).toHaveLength(0);
   });
 
+  it("sends Video AI's references, pictures and .mp4 videos, as extra_image_1..9 in their order, and no more than nine", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/v.mp4" }));
+    const { call, client } = await connect(luw.fetch);
+    const image = "https://example.com/r.jpg";
+    const refs = ["https://example.com/sofa.jpg", "https://example.com/walk.mp4"];
+    await call("luw_generate_video", { image, engine: "orpheus", prompt: "Move like Video 1 past the sofa in Image 1", references: refs });
+    expect(luw.generates()[0]!.json).toEqual({
+      model: "video",
+      image,
+      prompt: "Move like Video 1 past the sofa in Image 1",
+      luwmodel: "orpheus-1",
+      extra_image_1: refs[0],
+      extra_image_2: refs[1],
+    });
+    const nine = Array.from({ length: 9 }, (_, i) => `https://example.com/${i + 1}.jpg`);
+    await call("luw_generate_video", { image, references: nine });
+    expect(luw.generates()[1]!.json).toMatchObject({ extra_image_9: nine[8] });
+    expect(luw.generates()[1]!.json).not.toHaveProperty("extra_image_10");
+    expect((await call("luw_generate_video", { image, references: [...nine, "https://example.com/10.jpg"] })).isError).toBe(true);
+    expect(luw.generates()).toHaveLength(2);
+    const props = (await client.listTools()).tools.find((t) => t.name === "luw_generate_video")!.inputSchema.properties as any;
+    expect(props.references.maxItems).toBe(9);
+    expect(props.references.description).toContain("three at most, 15 seconds in all");
+  });
+
+  it("takes nine reference pictures wherever it took six", async () => {
+    const { client } = await connect(fakeLuw().fetch);
+    const tools = (await client.listTools()).tools;
+    for (const name of ["luw_interior_design", "luw_exterior_design", "luw_render", "luw_edit_image", "luw_edit_video"]) {
+      const props = tools.find((t) => t.name === name)!.inputSchema.properties as any;
+      expect(`${name} ${props.reference_images.maxItems}`).toBe(`${name} 9`);
+      expect(props.reference_images.description).toContain("Up to 9");
+    }
+  });
+
   it("says in Luw.ai's words why a video's length or size was refused, and asks once", async () => {
     const luw = fakeLuw().on("POST", "/generate", () => ({ status: false, errors: { resolution: ["resolution must be one of 720p, 1080p, 4k"] } }));
     const result = await (await connect(luw.fetch)).call("luw_generate_video", { image: "https://e.com/r.jpg", engine: "orpheus", resolution: "480p" });
@@ -1044,6 +1079,17 @@ describe("other tools", () => {
     expect(textOf(result)).not.toContain("Baroque");
     expect(luw.calls[0]!.headers.has("authorization")).toBe(false);
     expect(luw.calls[0]!.url.searchParams.get("version")).toBe("2");
+  });
+
+  it("lists what reference videos add to a video, where Luw.ai's table gives it", async () => {
+    const table = {
+      defaults: { duration: 8, resolution: "1080p" },
+      engines: [{ name: "symphony", luwmodel: "symphony-3", seconds: [4, 15], credits: { "1080p": { "8": 20 } }, film_credits: { "1080p": { "1": 3, "15": 33 } } }],
+    };
+    const { call } = await connect(fakeLuw().on("GET", "/video_models", () => table).fetch);
+    expect(textOf(await call("luw_list_options", { kind: "video_models" }))).toContain(
+      ["symphony, 4 to 15 seconds:", "  1080p: 8 s = 20", "  reference videos, added (seconds of them in all = credits):", "    1080p: 1 s = 3, 15 s = 33"].join("\n"),
+    );
   });
 
   it("lists Video AI's models with the credits Luw.ai's table gives, read without auth", async () => {

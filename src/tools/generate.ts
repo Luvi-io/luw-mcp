@@ -73,11 +73,12 @@ const f = {
     .max(5)
     .optional()
     .describe('Design style names, e.g. ["Scandinavian"]; for Japandi use ["Japanese Design", "Scandinavian"]. Case-sensitive; see luw_list_options.'),
+  // Nine since 2026-12-21 (the owner: "9 ref'e kadar"), Luw.ai's extra_image_1..9.
   referenceImages: z
     .array(imageInput("Reference image"))
-    .max(6)
+    .max(9)
     .optional()
-    .describe("Up to 6 reference images (furniture, materials, products, mood boards) to draw from."),
+    .describe("Up to 9 reference images (furniture, materials, products, mood boards) to draw from."),
   styleReference: z
     .string()
     .optional()
@@ -163,7 +164,7 @@ function common(a: CommonArgs): Params {
   };
 }
 
-async function referenceParams(ctx: ToolContext, images: string[] | undefined, max = 6): Promise<Params> {
+async function referenceParams(ctx: ToolContext, images: string[] | undefined, max = 9): Promise<Params> {
   const urls = await Promise.all((images ?? []).slice(0, max).map((img) => ctx.files.resolve(img, { signal: ctx.signal })));
   return Object.fromEntries(urls.map((url, i) => [`extra_image_${i + 1}`, url]));
 }
@@ -761,6 +762,10 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         "Camera motions: A Forward Dolly, Flythrough Cinematic, Return to Empty Room, Lighting and Color Details, Drone flying to center, Dramatic Zoom Out, " +
         "Reverse Zoom In, Slow Pull Back, Reveal Zoom, Ground to Sky Tilt, Side Tracking Zoom, Aerial Descent. " +
         "Pass end_image to make the video end on that frame, e.g. the original photo as image and its redesign as end_image for a before → after transition. " +
+        // Luw.ai 2026-12-21 (longcake a72e6a41): with references the engine's reference model makes the video, image still its start.
+        'Pass references (pictures, or .mp4 videos for a camera move, an action or a look) for what goes in it; in the prompt the first picture is "Image 1" and the first video "Video 1". ' +
+        "A video in references is 2 to 15 seconds, three at most and 15 seconds in all; its seconds add to the price " +
+        '(film_credits in luw_list_options kind="video_models"). Pictures add nothing on symphony and orpheus. ' +
         "Takes a few minutes — expect a processing_url to collect with luw_get_result. " +
         // The two figures this description always gave. Every other price is Luw.ai's own table, read when asked
         // (luw_list_options kind="video_models"): no price and no price rule is kept in this repo.
@@ -770,6 +775,15 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         image: imageInput("Start frame (a render or photo)"),
         end_image: imageInput("Optional end frame the video moves to; use the start frame's aspect ratio").optional(),
         prompt: z.string().max(4000).optional().describe("What should happen in the video."),
+        references: z
+          .array(imageInput("Reference picture or .mp4 video"))
+          .max(9)
+          .optional()
+          .describe(
+            'Up to 9 pictures or videos to use in it (a sofa, a material, a person, a camera move), "Image 1" and "Video 1" onward in the prompt. ' +
+              "A video: an MP4 of 2 to 15 seconds at 24 to 60 fps (public https:// link ending in .mp4; the local npx server also accepts a file path); " +
+              "three at most, 15 seconds in all. Luw.ai refuses more before any credit is taken.",
+          ),
         camera_motion: z.string().optional().describe('One of the camera motions listed above, e.g. "Flythrough Cinematic".'),
         // Orpheus is Video AI's third model (the owner, 2026-12-20). Symphony stays the default, as the luw.ai form opens.
         engine: engineField(
@@ -800,14 +814,16 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       annotations: { title: "Video", ...GENERATE },
     },
     handler(deps, async (a, ctx) => {
-      const [image, end_image] = await Promise.all([
+      const [image, end_image, refs] = await Promise.all([
         ctx.files.resolve(a.image, { signal: ctx.signal }),
         ctx.files.resolveOptional(a.end_image, { signal: ctx.signal }),
+        referenceParams(ctx, a.references),
       ]);
       return generate(ctx, "Video AI", {
         model: "video",
         image,
         end_image,
+        ...refs,
         // Not common(a): it reads a resolution as the image tools' 4K switch (uhd).
         ...common({ prompt: a.prompt, engine: a.engine, styles: a.camera_motion ? [a.camera_motion] : undefined }),
         // Sent only when given: without them the request is the one it always was, and Luw.ai makes 8 seconds at 1080p.
@@ -849,13 +865,13 @@ export function registerGenerateTools(server: Server, deps: Deps) {
             "Use symphony only when the user chose it in this conversation; otherwise ask them first, with both prices.",
         ),
         sound: z.boolean().optional().describe("false for a silent film. Default: with sound, at no extra cost."),
-        // longcake 21d187ce (2026-12-19): extra_image_1..6, "Image 1" to the engine; neither engine bills them. An edit keeps
+        // longcake 21d187ce (2026-12-19): extra_image_1..9 (nine since 2026-12-21), "Image 1" to the engine; neither engine bills them. An edit keeps
         // the film's own shape on both engines (57a04623), so there is no aspect_ratio: it was read only for task=reference.
         reference_images: z
           .array(imageInput("Reference picture"))
-          .max(6)
+          .max(9)
           .optional()
-          .describe('Up to 6 pictures to use in the change (a sofa, a material, a person, a style), "Image 1" onward in the prompt.'),
+          .describe('Up to 9 pictures to use in the change (a sofa, a material, a person, a style), "Image 1" onward in the prompt.'),
         thumbnail: imageInput("Optional picture for the film's card in the user's Luw.ai library").optional(),
       },
       annotations: { title: "Video edit", ...GENERATE },

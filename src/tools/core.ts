@@ -177,7 +177,7 @@ export function registerCoreTools(server: Server, deps: Deps) {
       description:
         "Call POST /generate with raw API parameters, for models or options the dedicated tools don't cover (e.g. persona-slot inputs, webhooks). " +
         `Models: ${MODEL_IDS.join(", ")}. Parameter reference: ${DOCS_URL}. ` +
-        "Image fields (image, end_image, mask_image, material_image, style_transfer, extra_image_1…6) also accept local paths and data: URIs. Spends credits like the model's own tool.",
+        "Image fields (image, end_image, mask_image, material_image, style_transfer, extra_image_1…9) also accept local paths and data: URIs. Spends credits like the model's own tool.",
       inputSchema: {
         model: z.string().min(1).describe("Model id, e.g. interior or magicprompt."),
         params: z.record(z.string(), z.unknown()).optional().describe("Other /generate parameters, e.g. {\"image\": \"…\", \"prompt\": \"…\", \"precise\": 75}."),
@@ -229,13 +229,16 @@ export async function listOptions(ctx: Pick<ToolContext, "client" | "signal">, k
       // An engine's `luwmodel` there is the API's word for it; these tools take its name as `engine`.
       const body = await ctx.client.request<{
         defaults?: { duration?: number; resolution?: string };
-        engines?: { name: string; seconds: number[]; credits: Record<string, Record<string, number>> }[];
+        engines?: { name: string; seconds: number[]; credits: Record<string, Record<string, number>>; film_credits?: Record<string, Record<string, number>> }[];
       }>("GET", "/video_models", { auth: false, signal: ctx.signal });
-      const list = (body.engines ?? []).filter((e) => match(e.name)).map(({ name, seconds, credits }) => ({ name, seconds, credits }));
+      // film_credits (2026-12-21): what that many seconds of reference video add (references), whole seconds up.
+      const list = (body.engines ?? []).filter((e) => match(e.name)).map(({ name, seconds, credits, film_credits }) => ({ name, seconds, credits, film_credits }));
       if (!list.length) return text("No matches.", { items: [] });
+      const row = (by: Record<string, number>) => Object.entries(by).map(([s, c]) => `${s} s = ${c}`).join(", ");
       const lines = list.flatMap((e) => [
         `${e.name}, ${e.seconds.join(" to ")} seconds:`,
-        ...Object.entries(e.credits).map(([size, bySeconds]) => `  ${size}: ${Object.entries(bySeconds).map(([s, c]) => `${s} s = ${c}`).join(", ")}`),
+        ...Object.entries(e.credits).map(([size, bySeconds]) => `  ${size}: ${row(bySeconds)}`),
+        ...(e.film_credits ? ["  reference videos, added (seconds of them in all = credits):", ...Object.entries(e.film_credits).map(([size, bySeconds]) => `    ${size}: ${row(bySeconds)}`)] : []),
       ]);
       const d = body.defaults;
       const usual = d ? ` Left out, duration is ${d.duration} seconds and resolution ${d.resolution}.` : "";

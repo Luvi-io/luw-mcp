@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.39
+
+- Nine reference pictures where there were six, as Luw.ai takes since 2026-12-21 (`extra_image_1..9`): `reference_images` on `luw_interior_design`, `luw_exterior_design`, `luw_render`, `luw_edit_image` and `luw_edit_video`. `luw_image_to_3d`'s `extra_angles` stays at three.
+- `luw_generate_video` takes `references`: up to 9 pictures or MP4 videos to use in the video (a sofa, a material, a person, a camera move), "Image 1" and "Video 1" onward in the prompt, sent as `extra_image_1..9`. With any, the model's reference version makes the video and `image` stays its first frame. A video is 2 to 15 seconds at 24 to 60 fps, three at most and 15 seconds in all; Luw.ai refuses more before any credit is taken. Pictures add nothing on symphony and orpheus (aria's reference model has its own prices); a video's seconds add what `luw_list_options` `video_models` now lists as "reference videos, added".
+
 ## 0.3.38
 
 - The picture's size, as Luw.ai's own forms have it since 2026-12-21: `resolution` is `1k`, `2k` (the default), `4k` or `8k`, sent as `resolution` (`1K`, `4K`, `8K`; `2k` sends nothing, as before). Aria makes up to 4K, Symphony up to 8K; 4K adds 1 credit and 8K adds 5. Free accounts get 1K (2K on `luw_background` with a prompt, `luw_remove_furniture` and `luw_generate_image`), and Luw.ai refuses them 4K and 8K before any credit is taken. 8K comes as a JPEG and can take a few minutes. Aria's 4K is now made at 4K by the engine itself, not enlarged from 2K.
