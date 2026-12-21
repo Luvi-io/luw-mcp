@@ -35,7 +35,9 @@ type PicBlock = {
 };
 type TextBlock = { id: string; k: "text"; text: string };
 type HeadBlock = { id: string; k: "head"; title: string; meta: string; text: string };
-type Block = PicBlock | TextBlock | HeadBlock;
+/** What else a page holds (luwi2 lib/present/types: an offer, the brief): kept where it is, never rewritten here. */
+type OtherBlock = { id: string; k: "offer" | "brief"; title?: string; [more: string]: unknown };
+type Block = PicBlock | TextBlock | HeadBlock | OtherBlock;
 type Paint = { bg?: string; font?: string };
 type Doc = {
   title: string;
@@ -219,9 +221,10 @@ function pageWords(page: Page) {
   const pics = d.blocks.filter((b): b is PicBlock => b.k === "pic");
   const coverPic = d.cover ? pics.find((b) => b.url === d.cover || fileOf(b.url) === fileOf(d.cover)) : undefined;
   let after = "start";
-  const words = d.blocks.flatMap((b) => {
+  const words = d.blocks.flatMap((b): { after: string; title?: string; meta?: string; text?: string }[] => {
     if (b.k === "pic") return (after = idOf(b) ?? after), [];
-    return [b.k === "head" ? { after, title: clip(b.title, 120), ...(b.meta ? { meta: clip(b.meta, 80) } : {}), ...(b.text ? { text: clip(b.text, 400) } : {}) } : { after, text: clip(b.text, 400) }];
+    if (b.k === "head") return [{ after, title: clip(b.title, 120), ...(b.meta ? { meta: clip(b.meta, 80) } : {}), ...(b.text ? { text: clip(b.text, 400) } : {}) }];
+    return b.k === "text" ? [{ after, text: clip(b.text, 400) }] : [];
   });
   const notes = (page.reactions ?? []).filter((r) => r.kind === "note");
   return {
@@ -272,7 +275,7 @@ type Words = { after?: string; title?: string; meta?: string; text?: string }[];
  * commented on that were left out stay where they were.
  */
 export function placeWords(blocks: Block[], given: Words, at: (ref: string) => string | null | undefined, noted: ReadonlySet<string>): { blocks: Block[]; lost: string[] } {
-  const words = blocks.filter((b): b is HeadBlock | TextBlock => b.k !== "pic");
+  const words = blocks.filter((b): b is HeadBlock | TextBlock => b.k === "head" || b.k === "text");
   const same = (b: HeadBlock | TextBlock, title: string, text: string) => (b.k === "head" ? b.title === title && b.text === text : !title && b.text === text);
   const lost: string[] = [];
   const after = new Map<string | null, Block[]>();
@@ -297,7 +300,8 @@ export function placeWords(blocks: Block[], given: Words, at: (ref: string) => s
   let owner: string | null = null;
   for (const b of blocks) {
     if (b.k === "pic") owner = b.id;
-    else if (!used.has(b.id) && noted.has(b.id)) put(owner, b);
+    // Words clients commented on that were left out, an offer and the brief stay after the picture they followed.
+    else if (b.k === "offer" || b.k === "brief" || (!used.has(b.id) && noted.has(b.id))) put(owner, b);
   }
   return { blocks: [...(after.get(null) ?? []), ...pics.flatMap((b) => [b, ...(after.get(b.id) ?? [])])], lost };
 }

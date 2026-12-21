@@ -148,6 +148,13 @@ describe("project tools", () => {
     expect(w.blocks.map((b) => (b.k === "head" ? "Hi" : b.id))).toEqual(["Hi", "c", "t", "a", "b"]);
   });
 
+  it("keeps an offer and the brief where they were when the words are laid out again", () => {
+    const pic = (id: string) => ({ id, k: "pic" as const, media: 1, url: `https://i.luvicdn.com/${id}.png` });
+    const blocks = [{ id: "br", k: "brief" as const, rooms: "3" }, pic("a"), { id: "t", k: "text" as const, text: "old" }, { id: "of", k: "offer" as const, title: "Fee", lines: [] }, pic("b")];
+    const w = placeWords(blocks as never, [{ after: "start", title: "Hi" }], () => undefined, new Set());
+    expect(w.blocks.map((b) => b.id)).toEqual([expect.any(String), "br", "a", "of", "b"]);
+  });
+
   it("asks the resizer only for Luw.ai's own pictures", () => {
     expect(small(pic(1), 384)).toBe("https://luvicdn.net/img/luwai/x/1.png?w=384&fm=jpg&q=75");
     expect(small("https://luvicdn.net/img/luwai/x/1.png?w=10", 200, "png")).toBe("https://luvicdn.net/img/luwai/x/1.png?w=200&fm=png&q=75");
