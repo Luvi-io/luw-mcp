@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.40
+
+- A project's page has one language now, chosen in Luw.ai or read from its own words: its buttons, dates and prices are in it for everyone who opens it. `luw_get_project` says it (`page.language`), and `luw_set_project_page` writes the title, the intro and the notes in it, whatever language the chat is in.
+- `luw_set_project_page` keeps the page's language and time zone when it lays the page out again.
+
 ## 0.3.39
 
 - Nine reference pictures where there were six, as Luw.ai takes since 2026-12-21 (`extra_image_1..9`): `reference_images` on `luw_interior_design`, `luw_exterior_design`, `luw_render`, `luw_edit_image` and `luw_edit_video`. `luw_image_to_3d`'s `extra_angles` stays at three.

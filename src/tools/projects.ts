@@ -40,6 +40,8 @@ type OtherBlock = { id: string; k: "offer" | "brief" | "mat"; title?: string; [m
 type Block = PicBlock | TextBlock | HeadBlock | OtherBlock;
 type Paint = { bg?: string; font?: string };
 type Doc = {
+  /** The page's language when the designer chose one (luwi2 lib/present/lang). */
+  lang?: string;
   title: string;
   intro: string;
   by: string;
@@ -54,6 +56,8 @@ type Doc = {
 type Page = {
   rev: number;
   doc: Doc;
+  /** The language the page is in, as the app last saved it. */
+  lang?: string | null;
   public: boolean;
   token: string | null;
   site_url?: string | null;
@@ -242,6 +246,8 @@ function pageWords(page: Page) {
     published: page.public ? (page.site_url ?? (page.token ? `${APP}/p/${page.token}` : true)) : false,
     client_links: page.links?.length ?? 0,
     comments_waiting: notes.filter((r) => !r.to && !r.done && !r.designer).length,
+    // Its words are written in it, whatever language the chat is in (luwi2 lib/present/lang).
+    ...(d.lang || page.lang ? { language: d.lang || page.lang } : {}),
   };
 }
 
@@ -504,7 +510,7 @@ export function registerProjectTools(server: Server, deps: Deps) {
     {
       title: "Open a project",
       description:
-        "Use this to see one project: its designs (an id each, p123), one picture of them (a sheet, each marked with its id), and its page as it is now (title, intro, look, pictures in order, notes, words between them, the name and contact at the end, published or not). Free. " +
+        "Use this to see one project: its designs (an id each, p123), one picture of them (a sheet, each marked with its id), and its page as it is now (title, intro, look, pictures in order, notes, words between them, the name and contact at the end, its language, published or not). Free. " +
         "Look at the pictures before writing notes or choosing an order.",
       inputSchema: { project_id: projectId },
       annotations: { title: "Open project", ...READ },
@@ -600,8 +606,8 @@ export function registerProjectTools(server: Server, deps: Deps) {
         "It does not publish: the user opens publish_url, picks the address (their name at luvi.me, or their own domain) and presses Publish themselves. Never say it is published.",
       inputSchema: {
         project_id: projectId,
-        title: z.string().max(120).optional().describe("The page's title, in the user's language: plain words (the project's name, or what they asked for), never two parts joined by |, - or :."),
-        intro: z.string().max(1200).optional().describe("Two or three plain sentences under the title, in the user's language: what the project is. No marketing words."),
+        title: z.string().max(120).optional().describe("The page's title, in the page's language (luw_get_project's page.language; a page not made yet: the user's): plain words (the project's name, or what they asked for), never two parts joined by |, - or :."),
+        intro: z.string().max(1200).optional().describe("Two or three plain sentences under the title, in the page's language: what the project is. No marketing words."),
         pictures: z.array(z.string()).max(80).optional().describe("The project's designs (p123) on the page, in order: all of them, in place of what it showed. The strongest first; alike ones apart."),
         wide: z.array(z.string()).max(20).optional().describe("Designs (p123) shown as wide as the page, on a row of their own: the strongest one or two. In place of the ones wide before."),
         cover: z.string().optional().describe("The design (p123) at the top of the page."),
@@ -610,7 +616,7 @@ export function registerProjectTools(server: Server, deps: Deps) {
           .array(z.object({ id: z.string().describe("The design (p123)."), note: z.string().max(400) }))
           .max(80)
           .optional()
-          .describe("A note under a picture: one plain line in the user's language of what is in it (the building, the material, the light). No marketing words. Only the pictures named change; an empty note takes one off."),
+          .describe("A note under a picture: one plain line in the page's language of what is in it (the building, the material, the light). No marketing words. Only the pictures named change; an empty note takes one off."),
         words: z
           .array(
             z.object({
