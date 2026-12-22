@@ -68,9 +68,9 @@ for (const [file, name] of FILES) {
       "const isGeneratedModel = (node: AnyNode) =>\n  node.type === 'item' && /^custom-ai-/.test(node.asset.id) && node.asset.src.startsWith('https://')\n",
       file,
     );
-  // Add a skeleton is Studio's own: no tool for it here.
+  // Make a character is Studio's own: no tool for it here.
   if (name === "shots-animate.ts")
-    source = must(source, 'given a skeleton: \\`shots\\` action "add_skeleton")', "given a skeleton in Luw Studio: Shots, Add a skeleton)", file);
+    source = must(source, 'a character with a skeleton: \\`shots\\` action "make_character")', "a character with a skeleton, made in Luw Studio: Shots, Make a character)", file);
   source = source.replaceAll("from '@/luw/shots/", "from './");
   // NodeNext: relative imports name their .js file.
   source = source.replace(/(from\s+['"])(\.{1,2}\/[^'"]+?)(['"])/g, (_, a, path, b) => `${a}${path.endsWith(".js") ? path : `${path}.js`}${b}`);

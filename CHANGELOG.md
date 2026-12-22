@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.42
+
+- Automatic sliding doors, as Luw Studio draws them since 2026-12-23. `add_door` and the doors of `create_room` take four more `slidingStyle`s with `doorType: "sliding"`: `single`, `bi-parting`, `telescopic` and `telescopic-bi-parting`. Their leaves park behind the fixed side panels (`sidelightLeft`, `sidelightRight`), a `transomHeight` goes above, and `operator` (exposed, flush or hidden), `operatorHeight`, `mounting` (in the opening or on the wall face), `mountingOverlap`, `mountingOffset` and `floorGuide` set the rest; `style: "all-glass"` is their usual look. `add_door` answers with the door's `clearWidth` fully open and where it lies (`clearSpan`), and `apply_patch` gives both for each such door it writes (`doorFacts`). A leaf count the style doesn't have is refused (`leaf_count_mismatch`), and so is a door whose operator box or rail would pass the top of its wall (`wall_too_low`), from `apply_patch` too.
+- `review_openings`: the sizes 1 to 50 windows or doors of a level would have with a new width, height or sill, before and after, and what is in the way of each (past the wall, over another opening, locked). It only reads: nothing in the project changes. The same check as Studio's Data view, where the user reviews and applies it.
+- Roofs follow the storey they cover. Raising or thickening a floor (`set_floor_foundation`, `set_room_floor_construction`) moves the roofs over that floor by as much, also those on the roof level. Some stayed behind before, and a porch roof of the storey below went up with the floor above it. An edit that would raise the floors under one roof by different heights changes nothing and says so (`floor-foundation-shared-storey`).
+- `duplicate_node` and `create_shot`'s room camera stop at a piece that is inside itself on their own as well; since 0.3.29 a project was mended when it was opened.
+- `animate_actor` names Studio's Make a character, which took the place of Add a skeleton.
+- A catalog ceiling fan saved again carries the hum it makes in Studio's walkthrough.
+- The vendored editor is Luw Studio's of 2026-12-23 (emiralp/luwstudio2 abe934a3e). The scene versions it reads are the same. 126 tools on `/studio`, 29 on `/mcp`; the other tools keep their inputs, and all 201 public Explore scenes read, edit and save as on 0.3.41, apart from the fans' sound and the roofs above.
+
 ## 0.3.41
 
 - `luw_get_project` says what each thing in a project is: its kind (`image`, `video`, `glb`, and now `file` for a PDF, a drawing or an office file, which was called an image), its name, its folder, the tool and the prompt it was made with, the photo it was made from and the day. `picture` links the file itself.

@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/kind.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 abe934a3e, apps/editor/luw/shots/kind.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // Shots' names, apart from the rest so the light viewer's plugin list and the
 // agent tools can read them without the node's schema.

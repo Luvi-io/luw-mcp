@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/chat/v2/shots-cast.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 abe934a3e, apps/editor/luw/chat/v2/shots-cast.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The film's actors (Luw Shots) as the assistant reads them, in the snapshot and in `shots` action
 // "list" (2026-12-15): whatever moves in the film is an actor. A mannequin and one with a skeleton
@@ -42,7 +42,7 @@ export type CastActor = {
   at?: [number, number, number]
   /** The moves a keyframe's `clip` plays: all of a skeleton's; a mannequin's described ones, over its stock ones (STOCK_MOVES). */
   moves?: ActorMove[]
-  /** A scene piece made with 3D Gen, which Add a skeleton can give arms, legs and ready moves. */
+  /** A scene piece made with 3D Gen, which Make a character can make a character with arms, legs and ready moves. */
   skeletonPossible?: true
   keyframes: number
   /** The first and last keyframe's second of the film's action. */
@@ -169,6 +169,6 @@ export function shotsAbilities(node: AnyNode | undefined): string | null {
   }
   if (!isPiece(node)) return null
   return isGeneratedModel(node)
-    ? 'it moves and turns as it is, and an actor can hold it (held). Add a skeleton (paid): gives an actor arms, legs and ready moves.'
+    ? 'it moves and turns as it is, and an actor can hold it (held). Make a character (paid) makes it an actor with arms, legs and ready moves.'
     : 'it moves and turns, and an actor can hold it (held).'
 }

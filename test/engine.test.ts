@@ -92,6 +92,40 @@ describe("engine entry", () => {
     expect(ofType(furnished.graph, "item").length).toBeGreaterThan(0);
   });
 
+  it("makes automatic sliding doors, says how wide they open, and previews a window's size without changing it", async () => {
+    const { defaultScene, parseScene, runToolOnGraph, serializeScene } = await engine();
+    const room = await runToolOnGraph(
+      await defaultScene(),
+      null,
+      "create_room",
+      {
+        name: "Lobby",
+        polygon: [[0, 0], [8, 0], [8, 6], [0, 6]],
+        doors: [{ wallIndex: 0, t: 0.5, doorType: "sliding", slidingStyle: "bi-parting", style: "all-glass", operator: "exposed", width: 2.2, sidelightLeft: 0.6, sidelightRight: 0.6 }],
+        windows: [{ wallIndex: 2, t: 0.5, width: 1.2, height: 1.2, sillHeight: 0.8 }],
+      },
+      NO_CATALOG,
+    );
+    expect(room.result.isError, JSON.stringify(room.result)).toBeFalsy();
+    const { wallIds, doorIds, windowIds } = json(room);
+    // The door comes back from a save as it was made.
+    const saved = parseScene(serializeScene(room.graph));
+    const graph = saved.kind === "scene" ? saved.graph : room.graph;
+    expect(graph.nodes[doorIds[0]]).toMatchObject({ slidingStyle: "bi-parting", operator: "exposed", leafCount: 2, sidelightLeft: 0.6 });
+
+    const door = await runToolOnGraph(graph, null, "add_door", { wallId: wallIds[1], t: 0.5, doorType: "sliding", slidingStyle: "single", slideDirection: "right", width: 1, sidelightRight: 1.1 }, NO_CATALOG);
+    expect(json(door).clearWidth).toBeGreaterThan(0.8);
+    const wrong = await runToolOnGraph(graph, null, "add_door", { wallId: wallIds[1], t: 0.5, doorType: "sliding", slidingStyle: "telescopic", leafCount: 4 }, NO_CATALOG);
+    expect(wrong.result.isError).toBe(true);
+    expect(wrong.result.content[0]!.text).toContain("leaf_count_mismatch");
+
+    const levelId = (ofType(graph, "level")[0] as { id: string }).id;
+    const review = await runToolOnGraph(graph, null, "review_openings", { levelId, openingIds: windowIds, height: "1500 mm" }, NO_CATALOG);
+    expect(review.changed).toBe(false);
+    expect(json(review)).toMatchObject({ ready: true, proposedIds: windowIds, rows: [{ issue: null, before: { height: 1.2 }, after: { height: 1.5 } }] });
+    expect(json(review).rows[0].after.sill).toBeCloseTo(0.8);
+  });
+
   it("reports no change for a read, a refusal, a bad argument or a tool it doesn't offer", async () => {
     const { defaultScene, runToolOnGraph } = await engine();
     const start = await defaultScene();

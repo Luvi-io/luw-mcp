@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/definition.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 abe934a3e, apps/editor/luw/shots/definition.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The `luwai:shot` node: one camera move of the project's film, saved with the
 // scene (so it reaches versions, collaborators and the assistant like any other

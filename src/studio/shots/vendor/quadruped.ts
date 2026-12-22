@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/shots/quadruped.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 abe934a3e, apps/editor/luw/shots/quadruped.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // A four-legged body for Shots' people (2026-12-13): a dog, as plain as the person, for a
 // film's previz. Its back pitches and turns from the hips; the neck reaches forward and up,

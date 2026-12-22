@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 d496f2895, apps/editor/luw/chat/v2/shots-animate.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 abe934a3e, apps/editor/luw/chat/v2/shots-animate.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // The assistant's `animate` step (./shots.ts): what its keyframes are to the model and how they are
 // read into a track's keys, every refusal included. Pure (the scene's nodes in), so luw-mcp runs
@@ -164,7 +164,7 @@ export function readKeyframes(value: unknown, actor: ActorNode | null, nodes: No
     if (!actor && (k.pose !== undefined || k.readyPose !== undefined || k.clip !== undefined))
       refuse(
         'bad_keyframes',
-        `${at}: a scene piece only moves and turns; a pose or a move needs an actor with joints (a mannequin, or a 3D Gen model given a skeleton in Luw Studio: Shots, Add a skeleton).`,
+        `${at}: a scene piece only moves and turns; a pose or a move needs an actor with joints (a mannequin, or a character with a skeleton, made in Luw Studio: Shots, Make a character).`,
       )
     if (actor && k.held !== undefined)
       refuse(

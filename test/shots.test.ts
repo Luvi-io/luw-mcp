@@ -177,7 +177,7 @@ describe("shots", () => {
 
     for (const [args, why] of [
       [{ targetId: person, keyframes: [{ seconds: 1, clip: { id: "nope" } }] }, /clip\.id is one of/],
-      [{ targetId: ball.id, keyframes: [{ seconds: 1, readyPose: "sit" }] }, /only moves and turns.*in Luw Studio: Shots, Add a skeleton/],
+      [{ targetId: ball.id, keyframes: [{ seconds: 1, readyPose: "sit" }] }, /only moves and turns.*in Luw Studio: Shots, Make a character/],
       [{ targetId: ball.id, keyframes: [{ seconds: 1, held: { by: dog, part: "rightHand" } }] }, /mouth/],
       [{ targetId: "zone_x", keyframes: [] }, /must be an actor/],
     ] as const) {
