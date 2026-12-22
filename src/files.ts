@@ -31,6 +31,21 @@ const EXTENSIONS_BY_TYPE: Record<string, string> = {
   "model/gltf+json": "gltf",
 };
 export const SUPPORTED_EXTENSIONS = Object.keys(CONTENT_TYPES);
+/** What a project keeps besides pictures, films and 3D models (luwi2 lib/media/files DOCS, longcake BOARD_DOCUMENT). */
+const DOCUMENT_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  doc: "application/msword",
+  xls: "application/vnd.ms-excel",
+  ppt: "application/vnd.ms-powerpoint",
+  csv: "text/csv",
+  txt: "text/plain",
+  ...Object.fromEntries(["dxf", "ifc", "dwg", "skp", "rvt", "pln", "3dm"].map((ext) => [ext, "application/octet-stream"])),
+};
+/** A drawing, a table or a paper by its name or address: kept as it is, never shown as a picture. */
+export const isDocument = (name: string) => (/\.([a-z0-9]+)$/i.exec(name.split("?")[0]!)?.[1]?.toLowerCase() ?? "") in DOCUMENT_TYPES;
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 // Temporary uploads live 12h on Luw.ai; reuse them a bit less than that.
 const CACHE_TTL_MS = 11 * 60 * 60 * 1000;
@@ -41,6 +56,8 @@ export class InputError extends Error {
 
 export interface UploadOptions {
   temporary?: boolean;
+  /** Documents too, for a project's files; a tool that works on a picture takes none. */
+  documents?: boolean;
   personaId?: number;
   signal?: AbortSignal;
 }
@@ -95,7 +112,7 @@ export class FileResolver {
     return value === undefined ? undefined : this.resolve(value, options);
   }
 
-  async uploadLocalFile(pathLike: string, options: UploadOptions = {}): Promise<string> {
+  async uploadLocalFile(pathLike: string, { documents, ...options }: UploadOptions = {}): Promise<string> {
     const path = toLocalPath(pathLike);
     let info;
     try {
@@ -110,9 +127,10 @@ export class FileResolver {
       throw new InputError(`"${path}" is ${Math.round(info.size / 1024 / 1024)} MB; the limit is ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`);
     }
     const ext = extname(path).slice(1).toLowerCase();
-    const contentType = CONTENT_TYPES[ext];
+    const types = documents ? { ...CONTENT_TYPES, ...DOCUMENT_TYPES } : CONTENT_TYPES;
+    const contentType = types[ext];
     if (!contentType) {
-      throw new InputError(`Unsupported file type ".${ext}". Luw.ai accepts: ${SUPPORTED_EXTENSIONS.join(", ")}.`);
+      throw new InputError(`Unsupported file type ".${ext}". Luw.ai accepts: ${Object.keys(types).join(", ")}.`);
     }
 
     const key = `${path}:${info.size}:${info.mtimeMs}:${options.temporary ?? true}:${options.personaId ?? ""}`;

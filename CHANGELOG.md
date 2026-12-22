@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.41
+
+- `luw_get_project` says what each thing in a project is: its kind (`image`, `video`, `glb`, and now `file` for a PDF, a drawing or an office file, which was called an image), its name, its folder, the tool and the prompt it was made with, the photo it was made from and the day. `picture` links the file itself.
+- `luw_add_to_project` takes a `name` and a `folder` (by its name; made when the project has none by it) for each design. The local server also takes a file's path: a picture, an MP4, a GLB, a PDF, a drawing (DXF, DWG, IFC, SKP…) or an office file, kept in the project under its own name. The hosted server reads links only, as before. What could not be added now says why.
+- The photo a design was made from is kept with it and read back: `before` was sent, and looked for, under a name Luw.ai doesn't have, so a page never got its before and after.
+- `luw_set_project_page` puts only pictures, films and 3D models on a page: a file named in `pictures` is told back in `not_done`, and a first page leaves files out.
+
 ## 0.3.40
 
 - A project's page has one language now, chosen in Luw.ai or read from its own words: its buttons, dates and prices are in it for everyone who opens it. `luw_get_project` says it (`page.language`), and `luw_set_project_page` writes the title, the intro and the notes in it, whatever language the chat is in.

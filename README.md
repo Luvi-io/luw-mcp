@@ -331,8 +331,8 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_personas` | Personas: reusable style identity, training images and slots (local server only) | 0 |
 | `luw_find_designs` | The user's own designs (by tool, or favorites), newest first, with small pictures to choose from (free) | 0 |
 | `luw_list_projects` | Projects, how many designs each holds, and whether its page is published (free) | 0 |
-| `luw_get_project` | A project's designs with small pictures, and its page as it is now (free) | 0 |
-| `luw_add_to_project` | Put designs into a project, or a new one (free) | 0 |
+| `luw_get_project` | What a project holds, designs and files, with small pictures, and its page as it is now (free) | 0 |
+| `luw_add_to_project` | Put designs and files into a project, or a new one, named and in a folder (free) | 0 |
 | `luw_set_project_page` | Lay out a project's page, the one shown to clients or published as a website: order, wide pictures, cover, look, notes, titles between pictures, name and contact, own colour and title type. The user presses Publish in Luw.ai (free) | 0 |
 | `luw_projects` | Projects (boards), folders and media (local server only; hosted: `luw://projects` resources) | 0 |
 | `luw_team` | Enterprise: credits, usage, members, invitations (opt-in) | 0 |

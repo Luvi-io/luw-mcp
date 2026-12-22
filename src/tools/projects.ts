@@ -1,8 +1,9 @@
+import { basename } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { LuwApiError, type Params } from "../client.js";
+import { errorMessage, LuwApiError, type Params } from "../client.js";
 import { handler, type Deps, type Server, type ToolContext } from "../context.js";
-import { InputError } from "../files.js";
+import { InputError, isDocument } from "../files.js";
 import { assetUrl, parseData } from "../resources.js";
 import { readTile, sheetOf, TILE } from "../sheet.js";
 
@@ -108,7 +109,8 @@ export function small(url: string, w: number, format = "jpg", h?: number): strin
   }
 }
 
-const kindOf = (url: string): "image" | "video" | "glb" => (/\.(mp4|mov|webm)(\?|$)/i.test(url) ? "video" : /\.(glb|gltf)(\?|$)/i.test(url) ? "glb" : "image");
+/** "file": a drawing or a paper, which a page doesn't show. */
+const kindOf = (url: string): "image" | "video" | "glb" | "file" => (/\.(mp4|mov|webm)(\?|$)/i.test(url) ? "video" : /\.(glb|gltf)(\?|$)/i.test(url) ? "glb" : isDocument(url) ? "file" : "image");
 
 /** Width over height, read from a small PNG copy's header (the page lays its rows out by it before anything loads). */
 async function ratioOf(ctx: ToolContext, url: string): Promise<number | undefined> {
@@ -185,9 +187,11 @@ const newest = (a: Design, b: Design) => String(b.made ?? "").localeCompare(Stri
 
 /* ── A project ── */
 
-type Media = { id: number; url: string; control_url?: string; extras?: string; created_at?: string };
-type Board = { id: number; name: string; level?: number; media?: Media[] };
-type Item = Pick<PicBlock, "media" | "url" | "kind" | "poster" | "before" | "light">;
+type Media = { id: number; url: string; control_image?: string; extras?: string; created_at?: string; folder_id?: number | null };
+type Folder = { id: number; name: string; parent_id?: number | null };
+type Board = { id: number; name: string; level?: number; media?: Media[]; folders?: Folder[] };
+type Item = Pick<PicBlock, "media" | "url" | "poster" | "before" | "light"> & { kind: ReturnType<typeof kindOf> };
+type Shown = Item & { kind: NonNullable<PicBlock["kind"]> };
 
 const getBoard = async (ctx: ToolContext, id: number) => {
   const board = (await ctx.client.request<{ board?: Board }>("GET", `/boards/${id}`, { signal: ctx.signal })).board;
@@ -206,12 +210,35 @@ function itemOf(m: Media): Item {
   const data = parseData(m.extras);
   const url = assetUrl({ output: m.url, data: JSON.stringify(data) }) ?? m.url;
   const kind = kindOf(url);
-  const still = kind === "image" ? undefined : [m.url, m.control_url].find((u) => u && u !== url && RASTER.test(fileOf(u) ?? ""));
-  const before = kind === "image" && m.control_url && m.control_url !== url ? m.control_url : undefined;
+  // The photo it was made from: kept beside it, or in the design's own data (luwi2 normalizeGen).
+  const photo = m.control_image || (typeof data.control_image === "string" ? data.control_image : "");
+  const still = kind === "image" ? undefined : [m.url, photo].find((u) => u && u !== url && RASTER.test(fileOf(u) ?? ""));
+  const before = kind === "image" && /^https:/.test(photo) && photo !== url ? photo : undefined;
   return { media: m.id, url, kind, ...(still ? { poster: still } : {}), ...(before ? { before } : {}), ...(kind === "glb" ? { light: data.luwmodel ? 0.5 : 2.2 } : {}) };
 }
 
 const designsOf = (b: Board) => [...(b.media ?? [])].sort((x, y) => y.id - x.id);
+/** What a page can show of it: everything but the papers and drawings (luwi2 itemOf). */
+const shownOf = (m: Media): Shown | null => {
+  const item = itemOf(m);
+  return item.kind === "file" ? null : (item as Shown);
+};
+
+/** One thing of a project as the model reads it: what it is, its name, how it was made and where it lies. */
+function described(m: Media, folders: Map<number, string>) {
+  const data = parseData(m.extras);
+  const item = itemOf(m);
+  const said = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? clip(v.trim(), n) : undefined);
+  const fields = {
+    name: said(data.file_name, 120),
+    folder: m.folder_id ? folders.get(m.folder_id) : undefined,
+    tool: said(data.model, 40),
+    prompt: said(data.prompt, 200),
+    before: item.before,
+    made: m.created_at?.slice(0, 10),
+  };
+  return { id: `p${m.id}`, kind: item.kind, picture: item.url, ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v)) };
+}
 const idOf = (b: PicBlock) => (typeof b.media === "number" ? `p${b.media}` : undefined);
 const refOf = (ref: unknown) => (typeof ref === "string" && /^p?\d+$/i.test(ref.trim()) ? Number(ref.trim().replace(/^p/i, "")) : null);
 
@@ -346,11 +373,12 @@ async function changed(ctx: ToolContext, a: PageArgs, board: Board, was: Doc, ha
   const design = (ref: string) => {
     const m = byId.get(refOf(ref) ?? -1);
     if (!m) not.add(`${ref} is not a design of this project`);
-    return m ?? null;
+    else if (!shownOf(m)) not.add(`${ref} is a file: a page shows pictures, films and 3D models`);
+    return m && shownOf(m) ? m : null;
   };
   const onPage = (doc: Doc, m: Media) => doc.blocks.find((b): b is PicBlock => b.k === "pic" && (b.media === m.id || fileOf(b.url) === fileOf(itemOf(m).url)));
   const blockOf = async (m: Media): Promise<PicBlock> => {
-    const item = itemOf(m);
+    const item = shownOf(m)!;
     const r = item.kind === "image" ? await ratioOf(ctx, item.url) : undefined;
     return { id: newId(), k: "pic", ...item, ...(r ? { r } : {}) };
   };
@@ -427,6 +455,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: fals
 const projectId = z.number().int().positive().describe("The project's id, from luw_list_projects or luw_add_to_project.");
 
 export function registerProjectTools(server: Server, deps: Deps) {
+  const local = deps.config.mode === "local";
   server.registerTool(
     "luw_find_designs",
     {
@@ -510,17 +539,15 @@ export function registerProjectTools(server: Server, deps: Deps) {
     {
       title: "Open a project",
       description:
-        "Use this to see one project: its designs (an id each, p123), one picture of them (a sheet, each marked with its id), and its page as it is now (title, intro, look, pictures in order, notes, words between them, the name and contact at the end, its language, published or not). Free. " +
+        "Use this to see one project: what it holds (an id each, p123; kind image, video, glb or file; its name, folder, the tool and prompt it was made with and the photo it was made from, when known; `picture` links the file itself at full size), one picture of the designs (a sheet, each marked with its id), and its page as it is now (title, intro, look, pictures in order, notes, words between them, the name and contact at the end, its language, published or not). Free. " +
         "Look at the pictures before writing notes or choosing an order.",
       inputSchema: { project_id: projectId },
       annotations: { title: "Open project", ...READ },
     },
     handler(deps, async (a, ctx) => {
       const [board, page] = await Promise.all([getBoard(ctx, a.project_id), getPage(ctx, a.project_id)]);
-      const designs = designsOf(board).map((m) => {
-        const item = itemOf(m);
-        return { id: `p${m.id}`, kind: item.kind, picture: item.url };
-      });
+      const folders = new Map((board.folders ?? []).map((f) => [f.id, f.name]));
+      const designs = designsOf(board).map((m) => described(m, folders));
       const result = { id: board.id, name: board.name, designs, page: page ? pageWords(page) : null, ...linksOf(board.id) };
       const stills = designsOf(board).flatMap((m) => {
         const item = itemOf(m);
@@ -543,6 +570,7 @@ export function registerProjectTools(server: Server, deps: Deps) {
       title: "Add designs to a project",
       description:
         "Use this to put designs into a project: ones found with luw_find_designs, or results made in this conversation, by their picture links. " +
+        (local ? "A file of this computer goes in by its path: a picture, an MP4, a GLB, a PDF, a drawing (DXF, DWG, IFC) or an office file. " : "") +
         "Give project_id, or new_project to make a project with that name. Free. A design already in the project is not added twice. Answers with the id each has in the project (p123).",
       inputSchema: {
         project_id: projectId.optional(),
@@ -550,7 +578,9 @@ export function registerProjectTools(server: Server, deps: Deps) {
         designs: z
           .array(
             z.object({
-              picture: z.string().min(1).describe("The design's picture link (https://)."),
+              picture: z.string().min(1).describe(local ? "The design's link (https://), or a file's path." : "The design's picture link (https://)."),
+              name: z.string().max(80).optional().describe("A short name in the user's language, for what it is. A file keeps its own without one."),
+              folder: z.string().max(80).optional().describe("The project's folder it goes into, by its name; made when there is none."),
               before: z.string().optional().describe("The photo it was made from, when known (a page can show the two as before and after)."),
               prompt: z.string().max(2000).optional().describe("What it was made with, when known."),
             }),
@@ -568,23 +598,45 @@ export function registerProjectTools(server: Server, deps: Deps) {
       if (!id) throw new InputError("The project could not be made just now.");
       const before = await getBoard(ctx, id);
       const there = new Set((before.media ?? []).flatMap((m) => [fileOf(m.url), fileOf(addedFrom(m))]).filter(Boolean));
-      const failed: string[] = [];
+      const folders = new Map((before.folders ?? []).filter((f) => !f.parent_id).map((f) => [f.name.trim().toLowerCase(), f.id]));
+      const folderId = async (name = "") => {
+        const key = name.trim().toLowerCase();
+        if (key && !folders.has(key))
+          folders.set(key, (await ctx.client.request<{ folder: Folder }>("POST", `/boards/${id}/folders`, { json: { name: name.trim() }, signal: ctx.signal })).folder.id);
+        return folders.get(key) ?? null;
+      };
+      const failed: { picture: string; why: string }[] = [];
+      const urls = new Map<string, string>();
       // One at a time, in the order given; each is skipped when it is there already.
       for (const d of a.designs) {
-        const url = d.picture.trim();
-        if (!/^https:\/\//.test(url)) {
-          failed.push(url);
-          continue;
+        const given = d.picture.trim();
+        try {
+          const own = local && !/^[a-z]+:\/\//i.test(given);
+          if (!own && !/^https:\/\//.test(given)) throw new InputError("Not an https:// link.");
+          // Kept for good: a paper stays in the project under this address (longcake create_media copies only the rest).
+          const url = own ? await ctx.files.resolve(given, { temporary: false, documents: true, signal: ctx.signal }) : given;
+          urls.set(d.picture, url);
+          if (there.has(fileOf(url))) continue;
+          const ext = /\.[a-z0-9]+$/i.exec(own ? given : (fileOf(url) ?? ""))?.[0] ?? "";
+          const name = d.name?.trim() || (own ? basename(given, ext) : "");
+          const extras = JSON.stringify({
+            ...(d.prompt ? { prompt: d.prompt } : {}),
+            ...(name ? { file_name: name.toLowerCase().endsWith(ext.toLowerCase()) ? name : name + ext.toLowerCase() } : {}),
+            added_from: url,
+          });
+          await ctx.client.request("POST", `/boards/${id}/media`, {
+            json: { url, control_image: d.before ?? "", folder_id: await folderId(d.folder), board_id: id, extras },
+            signal: ctx.signal,
+          });
+          there.add(fileOf(url));
+        } catch (error) {
+          failed.push({ picture: given, why: errorMessage(error) });
         }
-        if (there.has(fileOf(url))) continue;
-        const extras = JSON.stringify({ ...(d.prompt ? { prompt: d.prompt } : {}), added_from: url });
-        await ctx.client
-          .request("POST", `/boards/${id}/media`, { json: { url, control_url: d.before ?? "", folder_id: null, board_id: id, extras }, signal: ctx.signal })
-          .then(() => there.add(fileOf(url)), () => failed.push(url));
       }
       const board = await getBoard(ctx, id);
       const placed = a.designs.flatMap((d) => {
-        const file = fileOf(d.picture.trim());
+        const file = fileOf(urls.get(d.picture));
+        if (!file) return [];
         const m = (board.media ?? []).find((x) => fileOf(x.url) === file || fileOf(addedFrom(x)) === file);
         return m ? [{ picture: d.picture, id: `p${m.id}` }] : [];
       });
@@ -646,8 +698,7 @@ export function registerProjectTools(server: Server, deps: Deps) {
       let kept: string[] = [];
       const first = async (): Promise<Doc> => {
         const blocks = await Promise.all(
-          designsOf(board).slice(0, SHOWN).map(async (m) => {
-            const item = itemOf(m);
+          designsOf(board).flatMap((m) => shownOf(m) ?? []).slice(0, SHOWN).map(async (item) => {
             const r = item.kind === "image" ? await ratioOf(ctx, item.url) : undefined;
             return { id: newId(), k: "pic" as const, ...item, ...(r ? { r } : {}) };
           }),

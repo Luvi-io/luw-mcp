@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import jpeg from "jpeg-js";
 import { describe, expect, it } from "vitest";
 import { TILE } from "../src/sheet.js";
@@ -78,12 +81,87 @@ describe("project tools", () => {
     expect(r.isError).toBeFalsy();
     const posts = luw.calls.filter((c) => c.method === "POST" && c.url.pathname.endsWith("/media"));
     expect(posts).toHaveLength(1);
-    expect(posts[0]!.json).toEqual({ url: pic(2), control_url: "https://x.test/b.jpg", folder_id: null, board_id: 9, extras: JSON.stringify({ prompt: "night", added_from: pic(2) }) });
+    expect(posts[0]!.json).toEqual({ url: pic(2), control_image: "https://x.test/b.jpg", folder_id: null, board_id: 9, extras: JSON.stringify({ prompt: "night", added_from: pic(2) }) });
     expect((r.structuredContent as any).in_project).toEqual([
       { picture: pic(1), id: "p40" },
       { picture: pic(2), id: "p41" },
     ]);
     expect((r.structuredContent as any).publish_url).toBe("https://app.luw.ai/projects?board=9&present=1&share=publish");
+  });
+
+  it("puts files of this computer in a project, named and in a folder, papers too", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "luw-"));
+    const film = join(dir, "walk.mp4");
+    const plan = join(dir, "Kat Planı.dxf");
+    const page = join(dir, "site.html");
+    for (const f of [film, plan, page]) writeFileSync(f, "x");
+    const media: any[] = [];
+    const sent: string[] = [];
+    const luw = fakeLuw()
+      .on("GET", "/boards/7", () => ({ status: true, board: { id: 7, name: "Villa", folders: [{ id: 3, name: "Film" }], media } }))
+      .on("POST", "/upload", (req) => {
+        const name = String(req.form!.get("filename"));
+        return { status: true, signed_url: `https://put.test/${name}`, final_url: `https://i.luvicdn.com/luwai/x/${name}` };
+      })
+      .on("PUT", /^https:\/\/put\.test\//, (req) => (sent.push(req.headers.get("content-type")!), new Response("")))
+      .on("GET", "/finalize_upload", () => ({ status: true }))
+      .on("POST", "/boards/7/folders", (req) => ({ status: true, folder: { id: 4, name: req.json.name } }))
+      .on("POST", "/boards/7/media", (req) => (media.push({ id: 50 + media.length, url: req.json.url, extras: req.json.extras, folder_id: req.json.folder_id }), { status: true }));
+    const { call } = await connect(luw.fetch);
+    const designs = [
+      { picture: film, name: "Yürüyüş filmi", folder: "film" },
+      { picture: plan, folder: "Çizimler" },
+      { picture: page },
+      { picture: "http://x.test/a.png" },
+    ];
+    const r = await call("luw_add_to_project", { project_id: 7, designs });
+    expect(r.isError).toBeFalsy();
+    expect(sent).toEqual(["video/mp4", "application/octet-stream"]);
+    expect(media.map((m) => [JSON.parse(m.extras).file_name, m.folder_id])).toEqual([["Yürüyüş filmi.mp4", 3], ["Kat Planı.dxf", 4]]);
+    // Kept for good: a paper stays in the project under the address it went up to.
+    expect(media.every((m) => !m.url.includes("x12tmp-"))).toBe(true);
+    const out = r.structuredContent as any;
+    expect(out.in_project).toEqual([{ picture: film, id: "p50" }, { picture: plan, id: "p51" }]);
+    expect(out.not_added.map((x: any) => x.picture)).toEqual([page, "http://x.test/a.png"]);
+    // The same files again: nothing is added twice.
+    await call("luw_add_to_project", { project_id: 7, designs: designs.slice(0, 2) });
+    expect(media).toHaveLength(2);
+  });
+
+  it("reads no file of the server's own when it is hosted", async () => {
+    const luw = fakeLuw().on("GET", "/boards/7", () => board([]));
+    const { call } = await connect(luw.fetch, { mode: "remote" });
+    const r = await call("luw_add_to_project", { project_id: 7, designs: [{ picture: "/etc/passwd" }] });
+    expect(r.isError).toBe(true);
+    expect((r.structuredContent as any).not_added[0].picture).toBe("/etc/passwd");
+    expect(luw.calls.every((c) => c.method === "GET")).toBe(true);
+  });
+
+  it("says what everything in a project is, and keeps papers off its page", async () => {
+    let saved: any = null;
+    const media = [
+      { id: 11, url: pic(11), control_image: "https://i.luvicdn.com/luwai/x/photo.jpg", folder_id: 3, extras: JSON.stringify({ prompt: "stone facade", model: "Exterior" }) },
+      { id: 12, url: "https://i.luvicdn.com/luwai/x/ab12-plan.pdf", extras: JSON.stringify({ file_name: "Kat Planı.pdf", "Uploaded by user": true }) },
+      { id: 13, url: "https://i.luvicdn.com/luwai/x/walk.mp4", extras: "{}" },
+    ];
+    const luw = fakeLuw()
+      .on("GET", "/boards/7", () => ({ status: true, board: { id: 7, name: "Villa", media, folders: [{ id: 3, name: "Cephe" }] } }))
+      .on("GET", "/board_pages/7", () => ({ status: true, page: saved }))
+      .on("GET", "/puw_profile", () => ({ status: true, account: {} }))
+      .on("GET", /^https:\/\/luvicdn\.net\/img\//, () => png(400, 300))
+      .on("PUT", "/board_pages/7", (req) => ({ status: true, page: (saved = { rev: 1, doc: req.json.doc, public: false, token: null }) }));
+    const { call } = await connect(luw.fetch);
+    const seen = (await call("luw_get_project", { project_id: 7 })).structuredContent as any;
+    expect(seen.designs).toEqual([
+      { id: "p13", kind: "video", picture: "https://i.luvicdn.com/luwai/x/walk.mp4" },
+      { id: "p12", kind: "file", picture: "https://i.luvicdn.com/luwai/x/ab12-plan.pdf", name: "Kat Planı.pdf" },
+      { id: "p11", kind: "image", picture: pic(11), folder: "Cephe", tool: "Exterior", prompt: "stone facade", before: "https://i.luvicdn.com/luwai/x/photo.jpg" },
+    ]);
+    const first = (await call("luw_set_project_page", { project_id: 7, title: "Villa" })).structuredContent as any;
+    expect(first.page.pictures).toEqual(["p13", "p11"]);
+    const asked = (await call("luw_set_project_page", { project_id: 7, pictures: ["p12", "p11"] })).structuredContent as any;
+    expect(asked.page.pictures).toEqual(["p11"]);
+    expect(asked.not_done).toEqual(["p12 is a file: a page shows pictures, films and 3D models"]);
   });
 
   it("makes the first page with the pictures' shapes, then lays it out as asked and never repeats a phone", async () => {
