@@ -126,6 +126,33 @@ describe("engine entry", () => {
     expect(json(review).rows[0].after.sill).toBeCloseTo(0.8);
   });
 
+  it("copies a floor with a lamp on its ceiling and a bathroom's fixtures on its walls", async () => {
+    const { defaultScene, parseScene, runToolOnGraph, serializeScene } = await engine();
+    const room = await runToolOnGraph(await defaultScene(), null, "create_room", { name: "Bathroom", polygon: [[0, 0], [3, 0], [3, 3], [0, 3]] }, NO_CATALOG);
+    const { zoneId, wallIds } = json(room);
+    const bath = await runToolOnGraph(room.graph, room.session, "bathroom_add", { roomId: zoneId }, NO_CATALOG);
+    expect(bath.result.isError, JSON.stringify(bath.result)).toBeFalsy();
+    const nodes = structuredClone(bath.graph.nodes) as Record<string, any>;
+    const ceiling = Object.values(nodes).find((node) => node.type === "ceiling")!;
+    const lamp = { ...structuredClone(Object.values(nodes).find((node) => node.type === "item") ?? {}), object: "node", id: "item_lamponceiling01", type: "item", parentId: ceiling.id, visible: true, metadata: {}, position: [1.5, 0, 1.5], rotation: [0, 0, 0], scale: [1, 1, 1], children: [], asset: { id: "ceiling-lamp", category: "lighting", name: "Ceiling lamp", thumbnail: "", src: "https://example.com/lamp.glb", dimensions: [0.4, 0.3, 0.4], attachTo: "ceiling" } };
+    nodes[lamp.id] = lamp;
+    ceiling.children = [...ceiling.children, lamp.id];
+    const stored = parseScene(serializeScene({ ...bath.graph, nodes }));
+    if (stored.kind !== "scene") throw new Error("the scene did not read back");
+    const onWalls = Object.values(stored.graph.nodes as Record<string, any>).filter((node) => wallIds.includes(node.parentId) && node.type.includes(":"));
+    expect(onWalls.length).toBeGreaterThan(0);
+
+    const level = (ofType(stored.graph, "level")[0] as { id: string }).id;
+    const copy = await runToolOnGraph(stored.graph, null, "duplicate_level", { levelId: level }, NO_CATALOG);
+    expect(copy.result.isError, JSON.stringify(copy.result)).toBeFalsy();
+    const before = stored.graph.nodes as Record<string, any>;
+    const after = copy.graph.nodes as Record<string, any>;
+    const made = Object.values(after).filter((node) => !before[node.id]);
+    expect(made.filter((node) => node.type === "item" && after[node.parentId].type === "ceiling" && !before[node.parentId])).toHaveLength(1);
+    expect(made.filter((node) => node.type.includes(":") && after[node.parentId].type === "wall").map((node) => node.type).sort()).toEqual(onWalls.map((node) => node.type).sort());
+    for (const node of made) if (after[node.parentId]?.children) expect(after[node.parentId].children, node.type).toContain(node.id);
+  });
+
   it("reports no change for a read, a refusal, a bad argument or a tool it doesn't offer", async () => {
     const { defaultScene, runToolOnGraph } = await engine();
     const start = await defaultScene();

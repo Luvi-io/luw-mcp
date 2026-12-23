@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.43
+
+- `duplicate_level` copies every floor. It refused a floor as soon as a lamp hung from one of its automatic ceilings ("create parentId ceiling… not found"), or a bathroom piece of the Bath Space plugin hung on one of its walls: at least one floor in 142 of the 200 public Explore projects tried. Three of them still have a floor it refuses, each with its reason (a floor too thin, a window that does not fit its wall). No floor that copied before is refused now.
+- The same goes for every tool that writes a node together with what it stands in, and for a node of an `apply_patch` that holds a plugin's pieces.
+- The vendored editor is Luw Studio's of 2026-12-23 (emiralp/luwstudio2 60f39449c). The tools, their inputs and the scene versions are the same.
+
 ## 0.3.42
 
 - Automatic sliding doors, as Luw Studio draws them since 2026-12-23. `add_door` and the doors of `create_room` take four more `slidingStyle`s with `doorType: "sliding"`: `single`, `bi-parting`, `telescopic` and `telescopic-bi-parting`. Their leaves park behind the fixed side panels (`sidelightLeft`, `sidelightRight`), a `transomHeight` goes above, and `operator` (exposed, flush or hidden), `operatorHeight`, `mounting` (in the opening or on the wall face), `mountingOverlap`, `mountingOffset` and `floorGuide` set the rest; `style: "all-glass"` is their usual look. `add_door` answers with the door's `clearWidth` fully open and where it lies (`clearSpan`), and `apply_patch` gives both for each such door it writes (`doorFacts`). A leaf count the style doesn't have is refused (`leaf_count_mismatch`), and so is a door whose operator box or rail would pass the top of its wall (`wall_too_low`), from `apply_patch` too.
