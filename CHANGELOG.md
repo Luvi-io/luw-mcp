@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.44
+
+- `kitchen_add_run` lays a kitchen under a mezzanine on the floor its walls stand on. It named no floor, and Luw Studio then stood the kitchen on the highest one over the spot, on top of the mezzanine. A kitchen laid before stays as it is.
+- The vendored editor is Luw Studio's of 2026-12-23 (emiralp/luwstudio2 8d979a3eb). The tools, their inputs and the scene versions are the same.
+
 ## 0.3.43
 
 - `duplicate_level` copies every floor. It refused a floor as soon as a lamp hung from one of its automatic ceilings ("create parentId ceiling… not found"), or a bathroom piece of the Bath Space plugin hung on one of its walls: at least one floor in 142 of the 200 public Explore projects tried. Three of them still have a floor it refuses, each with its reason (a floor too thin, a window that does not fit its wall). No floor that copied before is refused now.

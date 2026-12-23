@@ -201,6 +201,18 @@ describe("engine entry", () => {
     expect(JSON.stringify(fresh.session)).not.toContain("before-walls");
   });
 
+  it("lays a kitchen under a mezzanine on the floor, not on the mezzanine", async () => {
+    const { defaultScene, runToolOnGraph } = await engine();
+    const room = await runToolOnGraph(await defaultScene(), null, "create_room", { name: "Loft", polygon: [[0, 0], [5, 0], [5, 5], [0, 5]], wallHeight: 4.5 }, NO_CATALOG);
+    const { zoneId, wallIds, slabId } = json(room);
+    const loft = await runToolOnGraph(room.graph, room.session, "create_mezzanine", { hostZoneId: zoneId, polygon: [[0, 0], [5, 0], [5, 2], [0, 2]], elevation: 1.5 }, NO_CATALOG);
+    expect(loft.result.isError, JSON.stringify(loft.result)).toBeFalsy();
+    const kitchen = await runToolOnGraph(loft.graph, loft.session, "kitchen_add_run", { walls: [wallIds[0]] }, NO_CATALOG);
+    expect(kitchen.result.isError, JSON.stringify(kitchen.result)).toBeFalsy();
+    // Without a floor of its own a run stands on the highest slab under it: the mezzanine.
+    expect(ofType(kitchen.graph, "cabinet").map((run) => (run as { supportSlabId?: string }).supportSlabId)).toEqual([slabId]);
+  });
+
   it("reads and writes scenes as Studio stores them", async () => {
     const { defaultScene, parseScene, serializeScene, SCENE_FORMAT } = await engine();
     const graph = await defaultScene();
