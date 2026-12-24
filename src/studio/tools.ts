@@ -185,7 +185,7 @@ export function registerStudioTools(server: Server, deps: Deps) {
       title: "Rename a Luw Studio project",
       description: "Renames a Luw Studio project.",
       inputSchema: { project_id: projectId.describe("The project (luw_studio_list_projects)."), name: z.string().min(1).max(120) },
-      annotations: { title: "Rename project", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { title: "Rename project", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     handler(deps, async (a, ctx) => {
       const id = projectNumber(a.project_id);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.46
+
+- Two tools say what they do in their safety hints, which some clients read to decide whether to ask the user first. `luw_studio_rename_project` is `destructiveHint: true`: it replaces the project's name. `luw_studio_picture` is `readOnlyHint: false`: a new picture uses credits. What the tools do is the same.
+
 ## 0.3.45
 
 - `kitchen_add_run` stands every leg of an L or U kitchen against its wall. The legs past a corner stood 5 cm off when the walls had no thickness of their own, as `create_room` leaves them without `wallThickness`. In a room out of square a leg also ran into the wall, or through it, where that wall leans in; it now stands clear, touching the wall where it comes nearest. A room far out of square may now answer `no_space` where it got a kitchen in the wall before. Square rooms whose walls have their thickness come out as before, and a kitchen laid before stays as it is.

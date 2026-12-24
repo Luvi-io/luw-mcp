@@ -83,6 +83,9 @@ describe("studio toolset", () => {
     for (const name of ["add_object", "view_scene", "clear_scene", "undo", "redo", "export_glb", "save_scene", "load_scene", "author_scene", "design_brief", "kitchen_check_clearance"]) {
       expect(names).not.toContain(name);
     }
+    // Clients skip their question on these hints: a rename replaces a name, a new picture uses credits.
+    expect(tools.find((t) => t.name === "luw_studio_rename_project")!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(tools.find((t) => t.name === "luw_studio_picture")!.annotations).toMatchObject({ readOnlyHint: false, openWorldHint: true });
     const sceneTools = tools.filter((t) => !t.name.startsWith("luw_"));
     expect(sceneTools.length).toBeGreaterThan(40);
     for (const tool of sceneTools) expect(tool.inputSchema.required).toContain("project_id");

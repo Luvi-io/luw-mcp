@@ -43,7 +43,7 @@ export function registerStudioPicture(server: Server, deps: Deps) {
         elevation: z.number().min(-10).max(89).optional().describe("Degrees above the horizon."),
         lighting: z.enum(["day", "overcast", "sunset", "dusk", "night"]).optional().describe("The light (default the project's own)."),
       },
-      annotations: { title: "Take a picture", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { title: "Take a picture", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     handler(deps, async (a, ctx): Promise<CallToolResult> => {
       const id = projectNumber(a.project_id);
