@@ -213,6 +213,35 @@ describe("engine entry", () => {
     expect(ofType(kitchen.graph, "cabinet").map((run) => (run as { supportSlabId?: string }).supportSlabId)).toEqual([slabId]);
   });
 
+  it("stands every leg of a kitchen against its wall and none in one, in a room out of square too", async () => {
+    const { defaultScene, runToolOnGraph } = await engine();
+    for (const lean of [0, 0.3]) {
+      const room = await runToolOnGraph(await defaultScene(), null, "create_room", { name: "Kitchen", polygon: [[0, 0], [5, 0], [5 + lean, 4], [0, 4]] }, NO_CATALOG);
+      const { wallIds } = json(room);
+      const kitchen = await runToolOnGraph(room.graph, room.session, "kitchen_add_run", { walls: wallIds.slice(0, 3) }, NO_CATALOG);
+      expect(kitchen.result.isError, JSON.stringify(kitchen.result)).toBeFalsy();
+      const nodes = kitchen.graph.nodes as Record<string, any>;
+      const corners = ofType(kitchen.graph, "cabinet-module").flatMap((module: any) =>
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+          let [x, z] = [(a! * module.width) / 2, (b! * module.depth) / 2];
+          for (let node = module; node.type !== "level"; node = nodes[node.parentId]) {
+            const turn = Array.isArray(node.rotation) ? node.rotation[1] : node.rotation;
+            [x, z] = [node.position[0] + x * Math.cos(turn) + z * Math.sin(turn), node.position[2] - x * Math.sin(turn) + z * Math.cos(turn)];
+          }
+          return [x, z] as const;
+        }),
+      );
+      for (const id of wallIds.slice(0, 3)) {
+        const { start, end } = nodes[id];
+        const [dx, dz] = [end[0] - start[0], end[1] - start[1]];
+        // A wall with no thickness of its own is 0.1 m, so its face is 0.05 m off its line.
+        const gap = Math.min(...corners.map(([x, z]) => (dx * (z - start[1]) - dz * (x - start[0])) / Math.hypot(dx, dz))) - 0.05;
+        expect(gap, `lean ${lean}, wall ${wallIds.indexOf(id)}`).toBeGreaterThan(-0.012);
+        expect(gap, `lean ${lean}, wall ${wallIds.indexOf(id)}`).toBeLessThan(0.02);
+      }
+    }
+  });
+
   it("reads and writes scenes as Studio stores them", async () => {
     const { defaultScene, parseScene, serializeScene, SCENE_FORMAT } = await engine();
     const graph = await defaultScene();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.45
+
+- `kitchen_add_run` stands every leg of an L or U kitchen against its wall. The legs past a corner stood 5 cm off when the walls had no thickness of their own, as `create_room` leaves them without `wallThickness`. In a room out of square a leg also ran into the wall, or through it, where that wall leans in; it now stands clear, touching the wall where it comes nearest. A room far out of square may now answer `no_space` where it got a kitchen in the wall before. Square rooms whose walls have their thickness come out as before, and a kitchen laid before stays as it is.
+- The vendored editor is Luw Studio's of 2026-12-24 (emiralp/luwstudio2 66bcf8eff). The tools, their inputs and the scene versions are the same.
+
 ## 0.3.44
 
 - `kitchen_add_run` lays a kitchen under a mezzanine on the floor its walls stand on. It named no floor, and Luw Studio then stood the kitchen on the highest one over the spot, on top of the mezzanine. A kitchen laid before stays as it is.
