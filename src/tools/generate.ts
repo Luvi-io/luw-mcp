@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Params } from "../client.js";
 import { handler, type Deps, type Server, type ToolContext } from "../context.js";
 import { InputError } from "../files.js";
+import { GARDEN_STYLES, MOOD_BOARD_MODES } from "../catalog.js";
 import { formatOutcome, runJobs, type FormatOptions } from "../jobs.js";
 
 // ---------------------------------------------------------------------------
@@ -210,6 +211,8 @@ async function generate(ctx: ToolContext, label: string, params: Params, variati
   return formatOutcome(ctx, outcome, { source, ...format });
 }
 
+type MoodBoardMode = keyof typeof MOOD_BOARD_MODES;
+
 const GENERATE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true } as const;
 
 export function registerGenerateTools(server: Server, deps: Deps) {
@@ -301,6 +304,46 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         "Exterior AI",
         { model: "exterior", image, ...common(a), knows: a.building_type, style_transfer, ...refs },
         a.variations,
+      );
+    }),
+  );
+
+  server.registerTool(
+    "luw_mood_board",
+    {
+      title: "Mood board (Mood Board AI)",
+      description:
+        "Luw.ai Mood Board AI, three ways by mode: render makes a finished, furnished room from a mood board; in_my_space puts a mood board's furniture, materials and colors " +
+        "into the user's own room; create_board lays out a mood board with a color palette from pictures of furniture and materials. " +
+        `Costs 1 credit per variation (${sizeCredits(1, true)}).`,
+      inputSchema: {
+        mode: z.enum(Object.keys(MOOD_BOARD_MODES) as [MoodBoardMode, ...MoodBoardMode[]]).describe("What to make (see above)."),
+        image: imageInput("render: the mood board. in_my_space: the photo of the user's room. create_board: one of the pieces").optional(),
+        reference_images: f.referenceImages.describe(
+          "Up to 9 pictures. in_my_space: the mood board, or its pieces one by one. render and create_board: furniture, materials and products to use; image can be left out then.",
+        ),
+        prompt: f.prompt,
+        engine: f.engine,
+        resolution: sizeField({ upTo8k: true, aria: true }),
+        // No enhance_prompt: the enhancer rewrites the words the mode is read from.
+        format: f.format,
+        variations: f.variations,
+        persona_id: f.personaId,
+      },
+      annotations: { title: "Mood board", ...GENERATE },
+    },
+    handler(deps, async (a, ctx) => {
+      const [image, refs] = await Promise.all([
+        ctx.files.resolveOptional(a.image, { signal: ctx.signal }),
+        referenceParams(ctx, a.reference_images),
+      ]);
+      return generate(
+        ctx,
+        "Mood Board AI",
+        { model: "moodboard", image, ...common({ ...a, styles: [MOOD_BOARD_MODES[a.mode]] }), ...refs },
+        a.variations,
+        // Only the user's own room is a "before"; a board or a piece is not.
+        { source: a.mode === "in_my_space" ? image : undefined },
       );
     }),
   );
@@ -478,6 +521,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         image: imageInput("Photo of the outdoor area"),
         mask_image: imageInput("Black/white mask, white = area to landscape"),
         prompt: f.prompt,
+        styles: z.array(z.enum(GARDEN_STYLES)).max(5).optional().describe("Garden styles. With a prompt, they fill in what it leaves open."),
         city: z.string().optional().describe('Location, for climate-appropriate planting, e.g. "Antalya".'),
         sun_exposure: z.string().optional().describe('e.g. "Full sun (6+ hours)", "Partial sun (4 - 6 hours)", "Shade (less than 4 hours)".'),
         enhance_prompt: f.enhancePrompt,
@@ -631,26 +675,31 @@ export function registerGenerateTools(server: Server, deps: Deps) {
       title: "Remove or replace background",
       description:
         "Luw.ai Change Background: cut out a product/object from its background (transparent PNG) — or, with a prompt, place it in a new generated scene for marketing shots " +
-        '("on a marble kitchen counter, morning light"). Omit prompt to just remove the background. ' +
-        `Costs 1 credit (with a prompt, ${sizeCredits(1, true)}).`,
+        '("on a marble kitchen counter, morning light"); style_reference is a photo whose place, colors and light the new scene follows, with a prompt or in its place. ' +
+        "Omit both to just remove the background. " +
+        `Costs 1 credit (with a new background, ${sizeCredits(1, true)}).`,
       inputSchema: {
         image: imageInput("Product or object photo"),
-        prompt: z.string().max(4000).optional().describe("New background to generate. Leave empty to remove the background."),
+        prompt: z.string().max(4000).optional().describe("New background to generate. Leave empty, with no style_reference, to remove the background."),
+        style_reference: imageInput("Photo to take the new background's kind of place, colors and light from").optional(),
         engine: f.engine,
         resolution: sizeField({ upTo8k: true, aria: true, free: "2k" }).describe(
-          "With a prompt: picture size 1k, 2k (the default), 4k (+1 credit) or 8k with symphony (+5 credits; aria stops at 4k). " +
-            "Free accounts get 2k; larger sizes are on paid plans. A cut-out (no prompt) keeps the photo's size.",
+          "With a new background: picture size 1k, 2k (the default), 4k (+1 credit) or 8k with symphony (+5 credits; aria stops at 4k). " +
+            "Free accounts get 2k; larger sizes are on paid plans. A cut-out keeps the photo's size.",
         ),
         enhance_prompt: f.enhancePrompt,
       },
       annotations: { title: "Background", ...GENERATE },
     },
     handler(deps, async (a, ctx) => {
-      const image = await ctx.files.resolve(a.image, { signal: ctx.signal });
-      if (!a.prompt?.trim()) {
+      const [image, style_transfer] = await Promise.all([
+        ctx.files.resolve(a.image, { signal: ctx.signal }),
+        ctx.files.resolveOptional(a.style_reference, { signal: ctx.signal }),
+      ]);
+      if (!a.prompt?.trim() && !style_transfer) {
         return generate(ctx, "Remove Background AI", { model: "removebg", image, ...common({ engine: a.engine }) });
       }
-      return generate(ctx, "Change Background AI", { model: "changebg", image, ...common(a) });
+      return generate(ctx, "Change Background AI", { model: "changebg", image, ...common(a), style_transfer });
     }),
   );
 
@@ -1007,6 +1056,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
 export const GENERATE_TOOL_NAMES = [
   "luw_interior_design",
   "luw_exterior_design",
+  "luw_mood_board",
   "luw_sketch_to_render",
   "luw_render",
   "luw_edit_image",

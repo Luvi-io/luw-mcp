@@ -305,16 +305,17 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 |---|---|---|
 | `luw_interior_design` | Redesign a room in any style; `empty_room` for virtual staging; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_exterior_design` | Redesign a facade or building exterior; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
+| `luw_mood_board` | A mood board made into a finished room, its pieces put into your own room, or a new board from pictures of furniture and materials; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_sketch_to_render` | Sketch or drawing to photoreal render; 1K to 4K | 1 (2 at 4K) |
 | `luw_render` | 3D, CAD or clay view to photoreal render, with a time of day and a light; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_edit_image` | Edit any image with a sentence (Magic Prompt), with the user's drawn-on copy (`marked_image`) and a shape (`aspect_ratio`); 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_magic_wand` | Masked edit: replace, remove, or apply a material | 1 |
-| `luw_landscape_design` | Gardens and outdoor areas, matched to climate and sun | 1 |
+| `luw_landscape_design` | Gardens and outdoor areas in 22 garden styles, matched to climate and sun | 1 |
 | `luw_upscale_image` | Enhance and enlarge 2/3/4×, or to 2K/4K/8K with Symphony | 1 (2 at 4K, 6 at 8K) |
 | `luw_expand_image` | Outpaint a cropped photo to a wider view, up to about 60% on each side | 1 |
 | `luw_remove_furniture` | Empty a furnished room; 1K to 8K | 1 (2 at 4K, 6 at 8K) |
 | `luw_vectorize_image` | Photo or drawing to SVG | 1 (2 with Symphony) |
-| `luw_background` | Remove a background, or replace it with a generated scene (1K to 8K) | 1 (2 at 4K, 6 at 8K) |
+| `luw_background` | Remove a background, or replace it with a generated scene, in words or after a style photo (1K to 8K) | 1 (2 at 4K, 6 at 8K) |
 | `luw_segment` | Object masks (all objects, or by prompt) as image URLs | 1 |
 | `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors; 1K to 4K | 2 (3 at 4K) |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
@@ -355,6 +356,7 @@ Every generation uses your [Luw.ai credits](https://app.luw.ai/pricing). Variati
 | `luw_studio_rename_project` | Rename a project |
 | `luw_studio_undo` | Put back the scene from before the last assistant edit (again: redo) |
 | `luw_studio_picture` | A picture of a project as Studio draws it, from any side, a room or from above, in four sizes (draft 960 × 600 to ultra 3840 × 2400): a JPEG link to show or send. 1 credit makes 5 new pictures; the same view asked again is free |
+| `luw_studio_export_glb` | The project as a 3D file (GLB), as Studio's own Export makes it: a link to the file. Free |
 | Scene tools | Luw Studio's editor tools, each taking a `project_id`: read (`get_level_summary`, `get_zones`, `get_walls`, `find_by_type`, `measure`, `verify_scene`, …) and build (`create_story_shell`, `create_room`, `add_wall`, `add_door`, `add_window`, `create_stair`, `create_roof`, `furnish_room`, `place_items`, `paint`, `apply_patch`, …) |
 | Plugin pieces | `list_plugins` and `place_plugin_nodes`: the pieces Studio's plugins add (pools, pergolas, decks and other landscape pieces, street lamps, signs and roads, bathroom fixtures, film actors). Placing one turns its plugin on in the project |
 | Camera shots | `create_shot` (a ready-made move fitted to the design: an orbit, a drone descent, a flyover, a walk into a room; or a path of its own), `list_shots`, `update_shot`, `delete_shots`: the shots of the project's video, which you play and make into an MP4 in Studio's Shots panel (free). `animate_actor` moves the film's actors over it: a mannequin walks, sits, dances or carries a piece, and any piece can move |

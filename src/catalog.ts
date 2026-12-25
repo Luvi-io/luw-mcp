@@ -101,6 +101,42 @@ export const PROFESSIONS = [
   "ArchiGPT",
 ] as const;
 
+/** Landscape AI's garden styles, as the luw.ai form lists them; Luw.ai reads exactly these names (longcake, the landscape branch). */
+export const GARDEN_STYLES = [
+  "English",
+  "Cottage",
+  "Modern",
+  "Functional Backyard",
+  "Pool Backyard",
+  "Coastal",
+  "Desert",
+  "Tropical",
+  "Mediterranean",
+  "French",
+  "Scandinavian",
+  "Rock Garden",
+  "Japanese",
+  "Ranch",
+  "Edible Garden",
+  "Fairy Garden",
+  "Woodland",
+  "Zen",
+  "Victorian",
+  "Rustic",
+  "Formal",
+  "Contemporary",
+] as const;
+
+/**
+ * Mood Board AI's modes, under the names Luw.ai reads them by: they go among the styles, as the luw.ai form sends them
+ * (longcake, the moodboard branch).
+ */
+export const MOOD_BOARD_MODES = {
+  render: "Moodboard to Render",
+  in_my_space: "See moodboard in Your Space",
+  create_board: "Generate Moodboard with AI",
+} as const;
+
 /** Model ids accepted by POST /generate, for luw_run_model. */
 export const MODEL_IDS = [
   "interior",

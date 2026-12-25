@@ -5,6 +5,7 @@ import { handler, json, type Deps, type Extra, type Server, type ToolContext } f
 import { InputError } from "../files.js";
 import { luwName, luwNamed } from "../luw-name.js";
 import { loadCatalog, studioAssetViews } from "./catalog.js";
+import { registerStudioGlb } from "./glb.js";
 import { registerStudioPicture } from "./picture.js";
 import { answerRetiredTools } from "./retired-tools.js";
 import { inProject, inputShape, LEFT_OUT, LEGACY, projectId, REPLACES_SCENE, STORE_INPUTS, studioGuide, toolDescription } from "./catalog-of-tools.js";
@@ -211,6 +212,7 @@ export function registerStudioTools(server: Server, deps: Deps) {
   );
 
   registerStudioPicture(server, deps);
+  registerStudioGlb(server, deps);
 
   for (const tool of pascalTools().values()) {
     if (!LEFT_OUT.has(tool.name)) registerPascalTool(server, deps, tool);

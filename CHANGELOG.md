@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.48
+
+- `luw_mood_board` (Mood Board AI), in the three modes of the luw.ai form: `render` makes a finished room from a mood board, `in_my_space` puts a board's furniture, materials and colors into the user's own room, `create_board` lays out a board from pictures. 1 credit, 2 at 4K, 6 at 8K.
+- `luw_landscape_design` takes `styles`: the luw.ai form's 22 garden styles, listed in the schema.
+- `luw_background` takes `style_reference`: a photo whose place, colors and light the new background follows, with a prompt or in its place. Without either it cuts the background out, as before.
+- `luw_studio_export_glb` (Studio): a project as a 3D file (GLB), as Studio's own Export makes it. Free. It waits while the file is made; a large project answers `making`, and calling it again carries on.
+
 ## 0.3.47
 
 - `luw_edit_video` has three models, as Luw.ai does since 2026-12-25. `orpheus` is what `symphony` was, at the same price. `symphony` is a new model between it and `aria`: 38, 50 and 75 credits for 10 seconds at 720p, 1080p and 4K, where it was 78, 191 and 315. It always has sound, so Luw.ai refuses `sound: false` on it before any credit is taken. `aria` stays the default and costs what it did.

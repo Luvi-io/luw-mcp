@@ -12,7 +12,7 @@ describe("tool registry", () => {
   it("exposes everything except team by default", async () => {
     const { client } = await connect(fakeLuw().fetch);
     const names = (await client.listTools()).tools.map((t) => t.name);
-    expect(names).toHaveLength(31);
+    expect(names).toHaveLength(32);
     expect(names).toContain("luw_interior_design");
     expect(names).not.toContain("luw_team");
     expect(names.every((n) => /^luw_[a-z0-9_]+$/.test(n))).toBe(true);
@@ -25,6 +25,7 @@ describe("tool registry", () => {
     const toolFor = (app: string) => tools.filter((t) => t.description?.includes(app)).map((t) => t.name);
     expect(toolFor("Interior AI")).toEqual(["luw_interior_design"]);
     expect(toolFor("Exterior AI")).toEqual(["luw_exterior_design"]);
+    expect(toolFor("Mood Board AI")).toEqual(["luw_mood_board"]);
     expect(toolFor("Sketch AI")).toEqual(["luw_sketch_to_render"]);
     expect(toolFor("Render AI")).toEqual(["luw_render"]);
     expect(toolFor("Magic Prompt AI")).toEqual(["luw_edit_image"]);
@@ -463,6 +464,36 @@ describe("generation", () => {
     expect(luw.generates()).toHaveLength(2);
   });
 
+  it("sends Mood Board AI its mode under the name Luw.ai reads it by, and only the user's room as a before", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
+    const { call } = await connect(luw.fetch);
+    const [room, board, chair] = ["https://e.com/room.jpg", "https://e.com/board.jpg", "https://e.com/chair.jpg"];
+    await call("luw_mood_board", { mode: "in_my_space", image: room, reference_images: [board, chair], prompt: "keep the floor", resolution: "8k" });
+    await call("luw_mood_board", { mode: "render", image: board, engine: "aria", variations: 2 });
+    await call("luw_mood_board", { mode: "create_board", reference_images: [chair] });
+    expect(luw.generates().map((g) => g.json)).toEqual([
+      { model: "moodboard", image: room, prompt: "keep the floor", styles: "See moodboard in Your Space", luwmodel: "symphony-3", resolution: "8K", extra_image_1: board, extra_image_2: chair },
+      { model: "moodboard", image: board, styles: "Moodboard to Render" },
+      { model: "moodboard", image: board, styles: "Moodboard to Render" },
+      { model: "moodboard", styles: "Generate Moodboard with AI", luwmodel: "symphony-3", extra_image_1: chair },
+    ]);
+    expect((await call("luw_mood_board", { image: board })).isError).toBe(true);
+    expect((await call("luw_mood_board", { mode: "collage", image: board })).isError).toBe(true);
+    expect(luw.generates()).toHaveLength(4);
+  });
+
+  it("changes a background after a style photo, with or without words", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
+    const { call } = await connect(luw.fetch);
+    const [image, style_reference] = ["https://e.com/chair.jpg", "https://e.com/loft.jpg"];
+    await call("luw_background", { image, style_reference });
+    await call("luw_background", { image, style_reference, prompt: "at dusk", engine: "aria" });
+    expect(luw.generates().map((g) => g.json)).toEqual([
+      { model: "changebg", image, luwmodel: "symphony-3", style_transfer: style_reference },
+      { model: "changebg", image, prompt: "at dusk", style_transfer: style_reference },
+    ]);
+  });
+
   it("routes luw_background and luw_generate_image to the right model", async () => {
     const luw = fakeLuw().on("POST", "/generate", () => ({ status: true, output: "https://cdn.test/x.png" }));
     const { call } = await connect(luw.fetch);
@@ -572,6 +603,7 @@ describe("generation", () => {
       "luw_generate_image",
       "luw_generate_video",
       "luw_interior_design",
+      "luw_mood_board",
       "luw_remove_furniture",
       "luw_render",
       "luw_sketch_to_render",
@@ -591,7 +623,7 @@ describe("generation", () => {
     const tools = (await client.listTools()).tools;
     const sizes = (name: string) => (tools.find((t) => t.name === name)!.inputSchema.properties as any).resolution.enum;
     // An older client's 2k and 4k stay: ChatGPT keeps a tool's old definition until its daily scan.
-    for (const name of ["luw_interior_design", "luw_exterior_design", "luw_render", "luw_edit_image", "luw_remove_furniture", "luw_background"]) {
+    for (const name of ["luw_interior_design", "luw_exterior_design", "luw_render", "luw_edit_image", "luw_remove_furniture", "luw_background", "luw_mood_board"]) {
       expect(sizes(name)).toEqual(["1k", "2k", "4k", "8k"]);
     }
     expect(sizes("luw_sketch_to_render")).toEqual(["1k", "2k", "4k"]);
@@ -656,6 +688,7 @@ describe("generation", () => {
       "luw_image_to_3d",
       "luw_interior_design",
       "luw_magic_wand",
+      "luw_mood_board",
       "luw_sketch_to_render",
       "luw_upscale_image",
       "luw_vectorize_image",
@@ -832,7 +865,13 @@ describe("generation", () => {
     });
     expect(luw.generates()[0]!.json.big_data).toEqual({ city: "Antalya", sun: "Partial sun (4 - 6 hours)" });
     await (await connect(luw.fetch)).call("luw_landscape_design", { image: "https://e.com/y.jpg", mask_image: "https://e.com/m.png" });
+    await (await connect(luw.fetch)).call("luw_landscape_design", { image: "https://e.com/y.jpg", mask_image: "https://e.com/m.png", styles: ["Zen", "Rock Garden"] });
     expect(luw.generates()[1]!.json.big_data).toEqual({});
+    expect(luw.generates()[2]!.json.styles).toBe("Zen,Rock Garden");
+    // A name Luw.ai would not read is refused here instead of being dropped after the charge.
+    const wrong = await (await connect(luw.fetch)).call("luw_landscape_design", { image: "https://e.com/y.jpg", mask_image: "https://e.com/m.png", styles: ["Cyberpunk"] });
+    expect(wrong.isError).toBe(true);
+    expect(luw.generates()).toHaveLength(3);
   });
 
   it("reports progress to clients that ask for it", async () => {
@@ -1287,7 +1326,7 @@ describe("other tools", () => {
     const { client } = await connect(fakeLuw().fetch, { mode: "remote" });
     const names = (await client.listTools()).tools.map((t) => t.name);
     for (const name of ["luw_run_model", "luw_personas", "luw_projects"]) expect(names).not.toContain(name);
-    expect(names).toHaveLength(29);
+    expect(names).toHaveLength(30);
   });
 });
 

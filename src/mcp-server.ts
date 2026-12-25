@@ -35,7 +35,7 @@ function instructions(config: LuwConfig): string {
     ...(config.toolsets.has("studio")
       ? [
           `Luw Studio (3D building design): luw_studio_list_projects finds the user's projects; every scene tool takes a project_id and saves its change to that project, which an open Studio tab shows. Read ${STUDIO_GUIDE_URI} before building.`,
-          "luw_studio_picture takes a picture of a project, draft to 4K, to show or send: 1 credit makes 5 new pictures.",
+          "luw_studio_picture takes a picture of a project, draft to 4K, to show or send: 1 credit makes 5 new pictures. luw_studio_export_glb gives the project as a 3D file (GLB), free.",
           ...(studioView(config)
             ? ["luw_studio_open shows a project as the live editor inside the conversation, where the user watches the scene tools' changes arrive and edits by hand. Open the project being worked on once, a new one right after creating it."]
             : []),
