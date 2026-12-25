@@ -182,6 +182,13 @@ describe("generation", () => {
     expect(luw.generates()[2]!.json).toEqual({ model: "videoedit", video_url: video, prompt: "Make Video 1 real", resolution: "480p" });
   });
 
+  it("sends Video Edit AI's Orpheus by the name Luw.ai reads", async () => {
+    const luw = fakeLuw().on("POST", "/generate", () => processing("file-7-1-1766000000-124", 0));
+    const { call } = await connect(luw.fetch, { waitTimeoutSeconds: 0 });
+    await call("luw_edit_video", { video: "https://example.com/walk.mp4", prompt: "Make Video 1 real", engine: "orpheus" });
+    expect(luw.generates()[0]!.json).toEqual({ model: "videoedit", video_url: "https://example.com/walk.mp4", prompt: "Make Video 1 real", luwmodel: "orpheus-1" });
+  });
+
   it("refuses Video Edit AI without a video or a prompt before anything is sent", async () => {
     const luw = fakeLuw();
     const { call } = await connect(luw.fetch);
@@ -195,15 +202,17 @@ describe("generation", () => {
     // The owner's table of 2026-12-19 for 4, 6, 10, 15 and 30 seconds (longcake's fal_file_models_e2e.rb holds the same).
     const lengths = [4, 6, 10, 15, 30];
     const promo = Date.UTC(2027, 0, 13, 23, 59);
-    const table = (engine: "aria" | "symphony", at: number) => {
+    const table = (engine: "aria" | "symphony" | "orpheus", at: number) => {
       const rows: Record<string, number[]> = {};
       for (const seconds of lengths) for (const [size, credits] of Object.entries(videoEditCredits(engine, seconds, at))) (rows[size] ??= []).push(credits);
       return rows;
     };
     expect(table("aria", promo)).toEqual({ "480p": [3, 4, 7, 10, 20], "720p": [6, 8, 13, 20, 39], "1080p": [11, 16, 26, 39, 78] });
     expect(table("aria", Date.UTC(2027, 0, 14))).toEqual({ "480p": [6, 8, 13, 20, 39], "720p": [11, 16, 26, 39, 78], "1080p": [21, 32, 52, 78, 156] });
-    // Symphony's from 2026-12-19, on its new engine: no 480p.
-    expect(table("symphony", promo)).toEqual({
+    // Symphony's from 2026-12-25: 30, 40 and 60 for 8 seconds, no 480p. Orpheus's are what Symphony's were.
+    expect(videoEditCredits("symphony", 8, promo)).toEqual({ "720p": 30, "1080p": 40, "4k": 60 });
+    expect(table("symphony", promo)).toEqual({ "720p": [15, 23, 38, 57, 113], "1080p": [20, 30, 50, 75, 150], "4k": [30, 45, 75, 113, 225] });
+    expect(table("orpheus", promo)).toEqual({
       "720p": [32, 47, 78, 117, 234],
       "1080p": [77, 115, 191, 287, 573],
       "4k": [126, 189, 315, 472, 943],
@@ -211,7 +220,7 @@ describe("generation", () => {
 
     const { client } = await connect(fakeLuw().fetch);
     const tool = (await client.listTools()).tools.find((t) => t.name === "luw_edit_video")!;
-    expect(tool.description).toContain("symphony 78 at 720p, 191 at 1080p, 315 at 4k");
+    expect(tool.description).toContain("symphony 38 at 720p, 50 at 1080p, 75 at 4k; orpheus 78 at 720p, 191 at 1080p, 315 at 4k");
     expect(tool.description).toContain("Say what Video 1 is now"); // then what it becomes: a grey previs is not "a real match"
     expect((tool.inputSchema.properties as any).resolution.description).toContain("480p is aria only");
     expect(tool.description).toMatch(/aria \d+ at 480p, \d+ at 720p, \d+ at 1080p;/);
@@ -653,8 +662,8 @@ describe("generation", () => {
     ]);
     for (const t of withEngine) {
       const engine = (t.inputSchema.properties as any).engine;
-      // Orpheus is Video AI's and Video Enhance AI's alone.
-      const withOrpheus = ["luw_generate_video", "luw_enhance_video"].includes(t.name);
+      // Orpheus is the video tools' alone.
+      const withOrpheus = ["luw_generate_video", "luw_edit_video", "luw_enhance_video"].includes(t.name);
       expect(engine.enum).toEqual(withOrpheus ? ["aria", "symphony", "orpheus"] : ["aria", "symphony"]);
       // Aria where the luw.ai form opens on Aria.
       expect(engine.default).toBe(["luw_edit_video", "luw_image_to_3d", "luw_upscale_image", "luw_vectorize_image"].includes(t.name) ? "aria" : "symphony");

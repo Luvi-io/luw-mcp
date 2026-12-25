@@ -13,20 +13,24 @@ const IMAGE_HINT = "public https:// link or data: URI; the local npx server also
 const imageInput = (what: string) => z.string().min(1).describe(`${what} (${IMAGE_HINT}).`);
 
 const ENGINES = ["aria", "symphony"] as const;
+/** The video tools' engines. */
+const VIDEO_ENGINES = [...ENGINES, "orpheus"] as const;
 
-// Video Edit AI's price, as Luw.ai charges it (longcake Generation::VIDEOEDIT_ENGINES and Studio's shots/ai-price.ts:
-// change all three). Dollars for a second of the video at each size, over a credit of the MAX plan less 1%; Luw.ai
-// reads the length from the file and rounds the total up. Aria is at half price until 2027-01-14. Symphony's are
-// its new engine's since 2026-12-19, which makes no 480p.
+// Video Edit AI's price, as Luw.ai charges it (longcake Generation::VIDEOEDIT_ENGINES, luwi2's video-edit.ts and
+// Studio's shots/ai-price.ts: change all). Dollars for a second of the video at each size, over a credit of the MAX plan
+// less 1%; Luw.ai reads the length from the file and rounds the total up. Aria is at half price until 2027-01-14.
+// Since 2026-12-25 Orpheus is what Symphony was, and Symphony a new engine whose price is set in credits: 30, 40 and 60
+// for 8 seconds.
+const VIDEO_EDIT_CREDIT_USD = (39 / 500) * 0.99;
 const VIDEO_EDIT_USD = {
   aria: { "480p": 0.1, "720p": 0.2, "1080p": 0.4 },
-  symphony: { "720p": 0.6012, "1080p": 1.47241, "4k": 2.42723 },
+  symphony: { "720p": (30 / 8) * VIDEO_EDIT_CREDIT_USD, "1080p": (40 / 8) * VIDEO_EDIT_CREDIT_USD, "4k": (60 / 8) * VIDEO_EDIT_CREDIT_USD },
+  orpheus: { "720p": 0.6012, "1080p": 1.47241, "4k": 2.42723 },
 } as const;
-const VIDEO_EDIT_CREDIT_USD = (39 / 500) * 0.99;
 const VIDEO_EDIT_ARIA_HALF_UNTIL = Date.UTC(2027, 0, 14);
 
 /** Video Edit AI's credits for a video of `seconds` at each size the model makes. */
-export function videoEditCredits(engine: (typeof ENGINES)[number], seconds: number, now = Date.now()): Record<string, number> {
+export function videoEditCredits(engine: (typeof VIDEO_ENGINES)[number], seconds: number, now = Date.now()): Record<string, number> {
   const half = engine === "aria" && now < VIDEO_EDIT_ARIA_HALF_UNTIL ? 2 : 1;
   return Object.fromEntries(
     Object.entries(VIDEO_EDIT_USD[engine]).map(([size, usd]) => [size, Math.ceil(Number(((usd / half) * seconds / VIDEO_EDIT_CREDIT_USD).toFixed(4)))]),
@@ -34,13 +38,13 @@ export function videoEditCredits(engine: (typeof ENGINES)[number], seconds: numb
 }
 
 const videoEditPrices = (seconds: number) =>
-  ENGINES.map((engine) => `${engine} ${Object.entries(videoEditCredits(engine, seconds)).map(([size, credits]) => `${credits} at ${size}`).join(", ")}`).join("; ");
+  VIDEO_ENGINES.map((engine) => `${engine} ${Object.entries(videoEditCredits(engine, seconds)).map(([size, credits]) => `${credits} at ${size}`).join(", ")}`).join("; ");
 
 /**
  * A tool's model setting. Left out, it is `fallback`, which the schema lists as the default; common() sends symphony
  * as luwmodel symphony-3 and aria as no luwmodel (Luw.ai's Aria). "nano-banana-2" was once listed on Magic Prompt;
  * the backend runs it as Symphony, so older clients sending it still work. `engines` is the tool's own list where
- * Luw.ai has another model for it: Video AI's orpheus.
+ * Luw.ai has another model for it: the video tools' orpheus.
  */
 const engineField = (fallback: (typeof ENGINES)[number], text: string, engines: readonly [string, ...string[]] = ENGINES) =>
   // The default sits inside the preprocess: outside it, the JSON schema clients read loses "default".
@@ -155,7 +159,7 @@ function common(a: CommonArgs): Params {
     seed: a.seed,
     precise: a.precision,
     enhance_prompt: a.enhance_prompt ? "true" : undefined,
-    // Aria is no luwmodel. Only luw_generate_video's engine lists orpheus (Luw.ai reads exactly orpheus-1 as Orpheus).
+    // Aria is no luwmodel. Only luw_generate_video's and luw_edit_video's engines list orpheus (Luw.ai reads exactly orpheus-1 as Orpheus).
     luwmodel: a.engine === "symphony" ? "symphony-3" : a.engine === "orpheus" ? "orpheus-1" : undefined,
     format: a.format,
     // The picture's size, as luw.ai's forms send it (longcake Generation.resolution_param; uhd=1, sent before 0.3.38, still
@@ -789,10 +793,10 @@ export function registerGenerateTools(server: Server, deps: Deps) {
         engine: engineField(
           "symphony",
           "Luw.ai model: symphony (Symphony-3, the default: the higher quality), aria (quicker, for everyday work) or " +
-            "orpheus (the strongest model, for the most credits: several times symphony's). " +
+            "orpheus (the strongest model, for the most credits). " +
             "If the user picked a model earlier in this conversation, use that one. " +
             'Use orpheus only when the user chose it in this conversation; otherwise ask them first, with its price from luw_list_options kind="video_models".',
-          [...ENGINES, "orpheus"],
+          VIDEO_ENGINES,
         ),
         duration: z
           .number()
@@ -856,17 +860,18 @@ export function registerGenerateTools(server: Server, deps: Deps) {
           .min(1)
           .describe("The video: an MP4 of 4 to 30 seconds (public https:// link ending in .mp4; the local npx server also accepts a file path)."),
         prompt: z.string().min(1).max(4000).describe("What Video 1 is now, what it becomes or what changes, and what stays (see above)."),
-        resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 480p is aria only, 4k is symphony only."),
-        // Aria here: Symphony costs several times as much (about 5 to 7 times while Aria is at half price, until
-        // 2027-01-14; about 3 after), so the words name no figure: the prices in the description are the live ones.
+        resolution: z.enum(["480p", "720p", "1080p", "4k"]).optional().describe("Output size (default 720p); 480p is aria only, 4k is symphony and orpheus only."),
+        // Aria here, the fewest credits. The words name no figure: the prices in the description are the live ones.
         engine: engineField(
           "aria",
-          "Luw.ai model: aria (the default) or symphony (the higher quality, several times the credits). " +
-            "Use symphony only when the user chose it in this conversation; otherwise ask them first, with both prices.",
+          "Luw.ai model: aria (the default, for the fewest credits), symphony (for more) or orpheus (for the most). " +
+            "Use symphony or orpheus only when the user chose it in this conversation; otherwise ask them first, with the prices.",
+          VIDEO_ENGINES,
         ),
-        sound: z.boolean().optional().describe("false for a silent film. Default: with sound, at no extra cost."),
-        // longcake 21d187ce (2026-12-19): extra_image_1..9 (nine since 2026-12-21), "Image 1" to the engine; neither engine bills them. An edit keeps
-        // the film's own shape on both engines (57a04623), so there is no aspect_ratio: it was read only for task=reference.
+        // Symphony has no silent film: Luw.ai refuses audio=0 there before any credit is taken.
+        sound: z.boolean().optional().describe("false for a silent film, on aria and orpheus only (symphony refuses it). Default: with sound, at no extra cost."),
+        // longcake 21d187ce (2026-12-19): extra_image_1..9 (nine since 2026-12-21), "Image 1" to the engine; no engine bills them. An edit keeps
+        // the film's own shape (57a04623), so there is no aspect_ratio: it was read only for task=reference.
         reference_images: z
           .array(imageInput("Reference picture"))
           .max(9)
@@ -921,7 +926,7 @@ export function registerGenerateTools(server: Server, deps: Deps) {
             "orpheus (the strongest detail rebuild, for the most credits). " +
             "If the user picked a model earlier in this conversation, use that one. " +
             'Use orpheus only when the user chose it in this conversation; otherwise ask them first, with its price from luw_list_options kind="video_enhance_models".',
-          [...ENGINES, "orpheus"],
+          VIDEO_ENGINES,
         ),
         resolution: z.enum(["1080p", "4k"]).optional().describe("Output size: 1080p or 4k (the default)."),
         fps: z

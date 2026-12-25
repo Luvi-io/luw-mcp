@@ -297,7 +297,7 @@ Then ask: *"Render this viewport with Luw, golden hour. Capture the view, upload
 
 Built-in prompts show up as slash commands or prompt templates in your client: `model`, `redesign_room`, `stage_empty_room`, `sketch_to_render`, `product_shot`.
 
-Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` and `luw_edit_video` run on Aria and ask before using Symphony, `luw_generate_video` and `luw_enhance_video` also have Orpheus, the strongest model for the most credits, and ask before using it, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
+Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, as the Luw.ai apps do; `luw_image_to_3d` and `luw_edit_video` run on Aria and ask before using another, `luw_generate_video`, `luw_edit_video` and `luw_enhance_video` also have Orpheus, for the most credits, and ask before using it, `luw_vectorize_image` runs on Aria unless you ask for Symphony (2 credits instead of 1), and `luw_upscale_image` on Aria unless you ask for Symphony or for 2K, 4K or 8K. Say "use Aria" (or run the `model` prompt, `/mcp__luw__model` in Claude Code) and the assistant keeps that model for the rest of the chat.
 
 ## Tools
 
@@ -319,7 +319,7 @@ Tools with an `engine` setting run on Symphony, Luw.ai's higher-quality model, a
 | `luw_generate_image` | Text to image (Fluw), or `format: "svg"` for vectors; 1K to 4K | 2 (3 at 4K) |
 | `luw_generate_pattern` | Seamless, tileable textures and patterns | 1 |
 | `luw_generate_video` | Image to cinematic video with 12 camera motions, optionally ending on an `end_image`, with up to 9 reference pictures or videos (`references`: up to 3 MP4s, 15 s in all); Aria 4 to 12 s and Symphony 4 to 15 s at 480p to 1080p, Orpheus 4 to 30 s at 720p to 4K | 20 (10 with Aria) for 8 s at 1080p; other lengths, sizes, Orpheus and reference videos as `luw_list_options` `video_models` lists |
-| `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed, with up to 9 reference pictures; 480p to 1080p with Aria, 720p to 4K with Symphony | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 78 with Symphony |
+| `luw_edit_video` | Any change to a video (4 to 30 s) with the same camera and motion: a 3D walkthrough or previs made into real footage, other materials, light or style, things added or removed, with up to 9 reference pictures; 480p to 1080p with Aria, 720p to 4K with Symphony and Orpheus | by length: 10 s at 720p is 13 with Aria (26 from 2027-01-14), 38 with Symphony, 78 with Orpheus |
 | `luw_enhance_video` | Make a video (1 to 60 s) sharper and larger, at 1080p or 4K: Aria adds nothing, Symphony rebuilds fine detail, Orpheus the most; 60 fps for smoother motion (Aria, Orpheus); a sharpness of 1 to 5 (Orpheus) | by the video's length, frame rate and the size asked, as `luw_list_options` `video_enhance_models` lists (with `video_url`, that video's own) |
 | `luw_image_to_3d` | Photos to a textured 3D model (GLB) | 3 (8 with Symphony) |
 | `luw_archigpt` | Ask ArchiGPT, an AI architect, a standalone question (accepts images) | 1 per ~3k words |

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.47
+
+- `luw_edit_video` has three models, as Luw.ai does since 2026-12-25. `orpheus` is what `symphony` was, at the same price. `symphony` is a new model between it and `aria`: 38, 50 and 75 credits for 10 seconds at 720p, 1080p and 4K, where it was 78, 191 and 315. It always has sound, so Luw.ai refuses `sound: false` on it before any credit is taken. `aria` stays the default and costs what it did.
+- `luw_generate_video` no longer says Orpheus costs several times Symphony's credits: Luw.ai made it cheaper the same day (`luw_list_options` `video_models` lists it).
+
 ## 0.3.46
 
 - Two tools say what they do in their safety hints, which some clients read to decide whether to ask the user first. `luw_studio_rename_project` is `destructiveHint: true`: it replaces the project's name. `luw_studio_picture` is `readOnlyHint: false`: a new picture uses credits. What the tools do is the same.
