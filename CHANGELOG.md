@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.50
+
+- iPhone photos (HEIC, HEIF) are accepted from a file or a `data:` URI. Luw.ai turns them into JPEG as they arrive.
+- Luw.ai now takes the location and the camera's notes out of an uploaded photo, and stands a phone's JPEG upright, before any tool uses it. This is on its side, so earlier versions of this server get it too.
+
 ## 0.3.49
 
 - The scene engine is Luw Studio's of 2026-12-28 (the editor's general core, chunks 1 and 2). It reads every earlier project and saves in the new form, which an earlier engine refuses ("saved by a newer version"): walls, roofs, doors, windows, stairs, ducts and pipes have new versions.
