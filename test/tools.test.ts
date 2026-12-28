@@ -983,6 +983,19 @@ describe("file inputs", () => {
     expect(luw.generates()).toHaveLength(1);
   });
 
+  it("takes an iPhone's HEIC, from a file or a data: URI, and names it the JPEG Luw.ai makes of it", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "luw-test-"));
+    const file = join(dir, "IMG_3985 2.HEIC");
+    await writeFile(file, "heic bytes");
+    const luw = uploadRoutes(fakeLuw());
+    const { call } = await connect(luw.fetch);
+    for (const source of [file, `data:image/heic;base64,${Buffer.from("heic bytes").toString("base64")}`]) {
+      expect(textOf(await call("luw_upload_file", { source }))).toMatch(/^Uploaded/);
+    }
+    const names = luw.calls.filter((c) => c.url.pathname.endsWith("/upload")).map((c) => String(c.form!.get("filename")));
+    expect(names).toEqual([expect.stringMatching(/IMG_3985-2\.jpg$/), expect.stringMatching(/upload\.jpg$/)]);
+  });
+
   it("rejects non-media local files", async () => {
     const dir = await mkdtemp(join(tmpdir(), "luw-test-"));
     const file = join(dir, "id_rsa");

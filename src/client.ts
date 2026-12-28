@@ -360,7 +360,8 @@ function describeHttpError(method: string, path: string, status: number, hosted 
 
 function uploadName(filename: string, temporary: boolean): string {
   const base = filename.split(/[\\/]/).pop() || "file";
-  const safe = base.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+/, "").slice(-80) || "file";
+  // Luw.ai turns a HEIC into a JPEG where it lies (finalizeUpload), so it is named as one.
+  const safe = base.replace(/\.hei[cf]$/i, ".jpg").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+/, "").slice(-80) || "file";
   const id = Math.random().toString(36).slice(2, 8);
   return temporary ? `x12tmp-${id}-${safe}` : `${id}-${safe}`;
 }
