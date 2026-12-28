@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.51
+
+- `set_floor_foundation` (Studio): a new thickness for a basement floor dug into a slope thickens it where it stands. It put the floor up at the ground around it, and lifted the roof with it.
+
 ## 0.3.50
 
 - iPhone photos (HEIC, HEIF) are accepted from a file or a `data:` URI. Luw.ai turns them into JPEG as they arrive.
