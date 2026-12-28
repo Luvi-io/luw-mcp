@@ -297,7 +297,7 @@ describe("engine entry", () => {
     const scene = await defaultScene();
     const level = (Object.values(scene.nodes) as { id: string; type: string }[]).find((node) => node.type === "level")!;
     const patches = [
-      { op: "create", parentId: level.id, node: { type: "duct-segment", path: [[0, 2.5, 0], [4, 2.5, 0]], diameter: 8, system: "supply" } },
+      { op: "create", parentId: level.id, node: { type: "duct-segment", path: [[0, 2.5, 0], [4, 2.5, 0]], diameter: 0.2032, system: "supply" } },
       { op: "create", parentId: level.id, node: { type: "pipe-trap", position: [3, 0.3, 0] } },
     ];
     const run = await runOnScene(scene, sceneTools().get("apply_patch")!, { patches }, {}, async () => []);

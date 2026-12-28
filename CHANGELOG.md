@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.49
+
+- The scene engine is Luw Studio's of 2026-12-28 (the editor's general core, chunks 1 and 2). It reads every earlier project and saves in the new form, which an earlier engine refuses ("saved by a newer version"): walls, roofs, doors, windows, stairs, ducts and pipes have new versions.
+- `apply_patch` still takes a kind and its own fields (a duct's `path`, a wall's `start` and `end`): the new engine's own marks are filled in.
+- The guide gives duct and pipe sizes in metres, as the engine reads them (a 6 in duct is 0.1524).
+
 ## 0.3.48
 
 - `luw_mood_board` (Mood Board AI), in the three modes of the luw.ai form: `render` makes a finished room from a mood board, `in_my_space` puts a board's furniture, materials and colors into the user's own room, `create_board` lays out a board from pictures. 1 credit, 2 at 4K, 6 at 8K.
