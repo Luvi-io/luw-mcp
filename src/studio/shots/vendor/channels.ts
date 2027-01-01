@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 c5fb563d2, apps/editor/luw/shots/channels.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 6f23d37fd, apps/editor/luw/shots/channels.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // One number over the film's action (Luw Shots' keyframes, 2026-12-15): a joint's move, an
 // axis of a rotation, the distance a walker has come. Between two keys the value goes on as

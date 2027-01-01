@@ -1,4 +1,4 @@
-// Vendored from Luw Studio (emiralp/luwstudio2 c5fb563d2, apps/editor/luw/shots/walk.ts) by scripts/vendor-shots.mjs.
+// Vendored from Luw Studio (emiralp/luwstudio2 6f23d37fd, apps/editor/luw/shots/walk.ts) by scripts/vendor-shots.mjs.
 // Do not edit: run the script again.
 // How a Shots figure strides (2026-12-13): the legs and arms swing with the distance walked, not
 // the time, so a fast walk takes long strides at a quick step and the feet keep to the floor.

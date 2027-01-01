@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.52
+
+- The scene engine is Luw Studio's of 2026-12-31. Scenes keep their format. Checking a very large floor goes in short steps.
+- `duplicate_zone` (Studio): a room with doors or windows copied beside or over a wall is placed. It was refused, because its doors kept the name of the wall that was merged away.
+
 ## 0.3.51
 
 - `set_floor_foundation` (Studio): a new thickness for a basement floor dug into a slope thickens it where it stands. It put the floor up at the ground around it, and lifted the roof with it.
